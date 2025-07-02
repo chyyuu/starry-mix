@@ -34,7 +34,9 @@ else ifeq ($(filter $(MAKECMDGOALS),defconfig oldconfig clippy),)
     RUSTFLAGS += $(RUSTFLAGS_LINK_ARGS)
   endif
   $(if $(V), $(info RUSTFLAGS: "$(RUSTFLAGS)"))
-  RUSTFLAGS += -C force-unwind-tables=yes
+  ifeq ($(BACKTRACE), y)
+    RUSTFLAGS += -C force-frame-pointers
+  endif
   export RUSTFLAGS
 endif
 
@@ -52,6 +54,9 @@ $(OUT_DIR):
 
 $(OUT_BIN): _cargo_build $(OUT_ELF)
 	$(call run_cmd,$(OBJCOPY),$(OUT_ELF) --strip-all -O binary $@)
+
+$(OUT_DBG): _cargo_build $(OUT_ELF)
+	$(call run_cmd,$(OBJCOPY),$(OUT_ELF) --only-keep-debug -O binary $@)
 
 ifeq ($(ARCH), aarch64)
   uimg_arch := arm64
