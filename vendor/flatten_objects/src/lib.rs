@@ -74,10 +74,11 @@ where
     ///
     /// let objects = FlattenObjects::<u32, 1025>::new();
     /// ```
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self {
             objects: [const { MaybeUninit::uninit() }; CAP],
-            id_bitmap: Bitmap::new(),
+            // SAFETY: zero initialization is OK for `id_bitmap` (an array of integers).
+            id_bitmap: unsafe { MaybeUninit::zeroed().assume_init() },
             count: 0,
         }
     }

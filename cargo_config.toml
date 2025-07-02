@@ -21,11 +21,6 @@ git = "https://github.com/Starry-Mix-THU/axsignal.git"
 rev = "5092211"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/flatten_objects.git?rev=e2ae77c"]
-git = "https://github.com/Starry-Mix-THU/flatten_objects.git"
-rev = "e2ae77c"
-replace-with = "vendored-sources"
-
 [source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=3b99715"]
 git = "https://github.com/Starry-Mix-THU/kernel_elf_parser.git"
 rev = "3b99715"
