@@ -21,9 +21,9 @@ git = "https://github.com/Starry-Mix-THU/axsignal.git"
 rev = "5092211"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/flatten_objects.git?rev=e08873e"]
+[source."git+https://github.com/Starry-Mix-THU/flatten_objects.git?rev=e2ae77c"]
 git = "https://github.com/Starry-Mix-THU/flatten_objects.git"
-rev = "e08873e"
+rev = "e2ae77c"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=3b99715"]
@@ -34,6 +34,11 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/Starry-Mix-THU/lwext4_rust?rev=5c2c386"]
 git = "https://github.com/Starry-Mix-THU/lwext4_rust"
 rev = "5c2c386"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=e86454e"]
+git = "https://github.com/Starry-Mix-THU/page_table_multiarch.git"
+rev = "e86454e"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/rust-fatfs?rev=2685439"]

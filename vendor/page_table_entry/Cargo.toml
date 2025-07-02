@@ -39,7 +39,6 @@ categories = [
 ]
 license = "GPL-3.0-or-later OR Apache-2.0 OR MulanPSL-2.0"
 repository = "https://github.com/arceos-org/page_table_multiarch"
-resolver = "2"
 
 [package.metadata.docs.rs]
 rustc-args = [
@@ -54,14 +53,14 @@ arm-el2 = []
 name = "page_table_entry"
 path = "src/lib.rs"
 
-[dependencies.bitflags]
-version = "2.9"
+[dependencies]
+bitflags = "2.9"
 
 [dependencies.memory_addr]
 version = "0.4"
 
-[target.'cfg(any(target_arch = "aarch64", doc))'.dependencies.aarch64-cpu]
-version = "10.0"
+[target.'cfg(any(target_arch = "aarch64", doc))'.dependencies]
+aarch64-cpu = "10.0"
 
-[target.'cfg(any(target_arch = "x86_64", doc))'.dependencies.x86_64]
-version = "0.15.2"
+[target.'cfg(any(target_arch = "x86_64", doc))'.dependencies]
+x86_64 = "0.15.2"

@@ -810,9 +810,10 @@ dependencies = [
 [[package]]
 name = "flatten_objects"
 version = "0.2.3"
-source = "git+https://github.com/Starry-Mix-THU/flatten_objects.git?rev=e08873e#e08873e6ca3e0e515fc3c59c1d8b17f95f296d27"
+source = "git+https://github.com/Starry-Mix-THU/flatten_objects.git?rev=e2ae77c#e2ae77ccf686a28663b8501990832968ef4398d4"
 dependencies = [
  "bitmaps",
+ "log",
 ]
 
 [[package]]
@@ -1151,8 +1152,7 @@ checksum = "42f5e15c9953c5e4ccceeb2e7382a716482c34515315f7b03532b8b4e8393d2d"
 [[package]]
 name = "page_table_entry"
 version = "0.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "64fa3fe054790f010fff07d6f2fb862f3cf859c1236939c4883becf0cbe26a49"
+source = "git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=e86454e#e86454e794aa521af946d91a393c89b94f7953fe"
 dependencies = [
  "aarch64-cpu",
  "bitflags 2.9.0",
@@ -1163,8 +1163,7 @@ dependencies = [
 [[package]]
 name = "page_table_multiarch"
 version = "0.5.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b1cf99d0b15854d486e45ad4af3c1fb7c2f28a7c5aa6b049f33060184bdc4e0"
+source = "git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=e86454e#e86454e794aa521af946d91a393c89b94f7953fe"
 dependencies = [
  "bitmaps",
  "log",
@@ -1774,9 +1773,9 @@ checksum = "442887c63f2c839b346c192d047a7c87e73d0689c9157b00b53dcc27dd5ea793"
 
 [[package]]
 name = "weak-map"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e0145d21fd9cfd6d36a82babf246d36e74e1a76ee59aab1c14cda35db373f00"
+checksum = "209bc3ff6d982801239e57fa3b8b3505d4fc41102d1d162cca38b325297fe77b"
 
 [[package]]
 name = "windows-sys"

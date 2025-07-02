@@ -40,6 +40,13 @@ repository = "https://github.com/arceos-org/flatten_objects"
 name = "flatten_objects"
 path = "src/lib.rs"
 
+[[test]]
+name = "test_clone_and_drop"
+path = "tests/test_clone_and_drop.rs"
+
+[dependencies]
+log = "0.4.21"
+
 [dependencies.bitmaps]
 version = "3.2"
 default-features = false

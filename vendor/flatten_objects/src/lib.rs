@@ -74,11 +74,10 @@ where
     ///
     /// let objects = FlattenObjects::<u32, 1025>::new();
     /// ```
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             objects: [const { MaybeUninit::uninit() }; CAP],
-            // SAFETY: zero initialization is OK for `id_bitmap` (an array of integers).
-            id_bitmap: unsafe { MaybeUninit::zeroed().assume_init() },
+            id_bitmap: Bitmap::new(),
             count: 0,
         }
     }
@@ -341,7 +340,7 @@ where
     /// assert_eq!(iter.next(), None);
     /// ```
     #[inline]
-    pub fn ids(&self) -> Iter<CAP> {
+    pub fn ids(&self) -> Iter<'_, CAP> {
         self.id_bitmap.into_iter()
     }
 }
@@ -363,7 +362,7 @@ where
         let mut cloned = Self::new();
         cloned.count = self.count;
         cloned.id_bitmap = self.id_bitmap;
-        for id in self.id_bitmap.into_iter() {
+        for id in &self.id_bitmap {
             cloned.objects[id].write(unsafe { self.objects[id].assume_init_ref() }.clone());
         }
         cloned
@@ -375,7 +374,7 @@ where
     BitsImpl<{ CAP }>: Bits,
 {
     fn drop(&mut self) {
-        for id in self.id_bitmap.into_iter() {
+        for id in &self.id_bitmap {
             unsafe { self.objects[id].assume_init_drop() };
         }
     }
