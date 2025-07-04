@@ -15,6 +15,7 @@ name = "axerrno"
 version = "0.1.0"
 authors = ["Yuekai Jia <equation618@gmail.com>"]
 build = "build.rs"
+autolib = false
 autobins = false
 autoexamples = false
 autotests = false
@@ -38,5 +39,5 @@ repository = "https://github.com/arceos-org/axerrno"
 name = "axerrno"
 path = "src/lib.rs"
 
-[dependencies.log]
-version = "0.4"
+[dependencies]
+log = "0.4"

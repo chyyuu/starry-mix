@@ -35,11 +35,12 @@ repository = "https://github.com/arceos-org/axio"
 
 [features]
 alloc = []
-default = []
+default = ["alloc"]
 
 [lib]
 name = "axio"
 path = "src/lib.rs"
 
 [dependencies.axerrno]
-version = "0.1"
+git = "https://github.com/Starry-Mix-THU/axerrno.git"
+rev = "f5d8f86"
