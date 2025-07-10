@@ -4,10 +4,12 @@
 #![no_std]
 #![warn(missing_docs)]
 
-#[macro_use]
-extern crate axlog;
 extern crate alloc;
 
+#[macro_use]
+extern crate axlog;
+
+pub mod config;
 pub mod futex;
 pub mod mm;
 pub mod resources;

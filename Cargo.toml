@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["api", "config", "core"]
+members = ["api", "core"]
 exclude = ["arceos"]
 
 [workspace.package]
@@ -23,7 +23,8 @@ axfeat = { path = "arceos/api/axfeat", features = [
     "lwext4_rs",
     "multitask",
     "net",
-    "sched_fifo",
+    # "sched_fifo",
+    "sched_rr",
     "smp",
 ] }
 
@@ -48,6 +49,7 @@ axio = { git = "https://github.com/Starry-Mix-THU/axio.git", rev = "e662ff6" }
 
 bitflags = "2.6"
 cfg-if = "1.0"
+event-listener = { version = "5.4.0", default-features = false }
 extern-trait = "0.2"
 linkme = "0.3.33"
 linux-raw-sys = { version = "0.9.3", default-features = false, features = [
@@ -61,7 +63,6 @@ memory_addr = "0.4"
 scope-local = "0.1"
 spin = "0.9"
 
-starry-config = { path = "./config" }
 starry-core = { path = "./core" }
 starry-api = { path = "./api" }
 
@@ -92,7 +93,6 @@ axerrno.workspace = true
 linkme.workspace = true
 linux-raw-sys.workspace = true
 
-starry-config.workspace = true
 starry-core.workspace = true
 starry-api.workspace = true
 

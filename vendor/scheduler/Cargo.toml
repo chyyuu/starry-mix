@@ -12,7 +12,7 @@
 [package]
 edition = "2021"
 name = "scheduler"
-version = "0.1.0"
+version = "0.2.1"
 authors = ["Yuekai Jia <equation618@gmail.com>"]
 build = false
 autolib = false
@@ -31,6 +31,6 @@ repository = "https://github.com/arceos-org/scheduler"
 name = "scheduler"
 path = "src/lib.rs"
 
-[dependencies.linked_list]
-git = "https://github.com/arceos-org/linked_list.git"
-tag = "v0.1.0"
+[dependencies.intrusive-collections]
+version = "0.9.7"
+features = ["nightly"]

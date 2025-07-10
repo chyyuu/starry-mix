@@ -1,9 +1,11 @@
+//! Special devices
+
+use alloc::{format, sync::Arc};
 use core::{
     any::Any,
     sync::atomic::{AtomicBool, AtomicU32, Ordering},
 };
 
-use alloc::{format, sync::Arc};
 use axerrno::{LinuxError, LinuxResult};
 use axfs_ng::{File, FsContext};
 use axfs_ng_vfs::{DeviceId, Filesystem, NodeType, VfsResult};
@@ -28,27 +30,33 @@ pub(crate) fn new_devfs() -> LinuxResult<Filesystem<RawMutex>> {
 }
 
 struct Null;
+
 impl DeviceOps for Null {
     fn read_at(&self, _buf: &mut [u8], _offset: u64) -> VfsResult<usize> {
         Ok(0)
     }
+
     fn write_at(&self, buf: &[u8], _offset: u64) -> VfsResult<usize> {
         Ok(buf.len())
     }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
 }
 
 struct Zero;
+
 impl DeviceOps for Zero {
     fn read_at(&self, buf: &mut [u8], _offset: u64) -> VfsResult<usize> {
         buf.fill(0);
         Ok(buf.len())
     }
+
     fn write_at(&self, _buf: &[u8], _offset: u64) -> VfsResult<usize> {
         Ok(0)
     }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -56,13 +64,16 @@ impl DeviceOps for Zero {
 
 /// RTC device
 pub struct Rtc;
+
 impl DeviceOps for Rtc {
     fn read_at(&self, _buf: &mut [u8], _offset: u64) -> VfsResult<usize> {
         Ok(0)
     }
+
     fn write_at(&self, _buf: &[u8], _offset: u64) -> VfsResult<usize> {
         Ok(0)
     }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -71,6 +82,7 @@ impl DeviceOps for Rtc {
 struct Random {
     rng: Mutex<SmallRng>,
 }
+
 impl Random {
     pub fn new() -> Self {
         Self {
@@ -78,28 +90,34 @@ impl Random {
         }
     }
 }
+
 impl DeviceOps for Random {
     fn read_at(&self, buf: &mut [u8], _offset: u64) -> VfsResult<usize> {
         self.rng.lock().fill_bytes(buf);
         Ok(buf.len())
     }
+
     fn write_at(&self, buf: &[u8], _offset: u64) -> VfsResult<usize> {
         Ok(buf.len())
     }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
 }
 
 struct Full;
+
 impl DeviceOps for Full {
     fn read_at(&self, buf: &mut [u8], _offset: u64) -> VfsResult<usize> {
         buf.fill(0);
         Ok(buf.len())
     }
+
     fn write_at(&self, _buf: &[u8], _offset: u64) -> VfsResult<usize> {
         Err(LinuxError::ENOSPC)
     }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -116,6 +134,7 @@ pub struct LoopDevice {
     /// Read-ahead size for the loop device, in bytes.
     pub ra: AtomicU32,
 }
+
 impl LoopDevice {
     fn new(number: u32, dev_id: DeviceId) -> Self {
         Self {
@@ -148,11 +167,13 @@ impl LoopDevice {
         file.ok_or(LinuxError::ENXIO)
     }
 }
+
 impl DeviceOps for LoopDevice {
     fn read_at(&self, buf: &mut [u8], offset: u64) -> VfsResult<usize> {
         let file = self.file.lock().clone();
         file.ok_or(LinuxError::EPERM)?.lock().read_at(buf, offset)
     }
+
     fn write_at(&self, buf: &[u8], offset: u64) -> VfsResult<usize> {
         if self.ro.load(Ordering::Relaxed) {
             return Err(LinuxError::EROFS);
@@ -160,6 +181,7 @@ impl DeviceOps for LoopDevice {
         let file = self.file.lock().clone();
         file.ok_or(LinuxError::EPERM)?.lock().write_at(buf, offset)
     }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

@@ -8,6 +8,7 @@ extern crate alloc;
 extern crate axruntime;
 
 use alloc::{format, string::ToString};
+
 use starry_core::mm::insert_elf_cache;
 
 mod entry;
@@ -29,6 +30,9 @@ const CACHED_ELFS: &[&str] = &[
     "/musl/lib/libc.so",
     "/glibc/lib/ld-linux-loongarch-lp64d.so.1",
 ];
+
+#[cfg(not(any(target_arch = "riscv64", target_arch = "loongarch64")))]
+const CACHED_ELFS: &[&str] = &[];
 
 #[unsafe(no_mangle)]
 fn main() {

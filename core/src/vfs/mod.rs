@@ -1,8 +1,6 @@
 //! Virtual filesystems
 
-/// Special devices
 pub mod dev;
-mod etc;
 mod proc;
 mod simple;
 mod tmp;
@@ -11,7 +9,6 @@ use axerrno::LinuxResult;
 use axfs_ng::FS_CONTEXT;
 use axfs_ng_vfs::{Filesystem, NodePermission};
 use axsync::RawMutex;
-
 pub use simple::{Device, DeviceOps};
 pub use tmp::MemoryFs;
 
@@ -28,7 +25,5 @@ pub fn mount_all() -> LinuxResult<()> {
     mount_at("/dev", dev::new_devfs()?)?;
     mount_at("/tmp", tmp::MemoryFs::new())?;
     mount_at("/proc", proc::new_procfs())?;
-    mount_at("/etc", tmp::MemoryFs::new())?;
-    etc::init_etc()?;
     Ok(())
 }

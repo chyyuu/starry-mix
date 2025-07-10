@@ -1,7 +1,8 @@
-use alloc::sync::Arc;
 use core::ops::Deref;
 
-use linked_list::{Adapter, Links, List};
+use alloc::sync::Arc;
+
+use intrusive_collections::{intrusive_adapter, LinkedList, LinkedListAtomicLink};
 
 use crate::BaseScheduler;
 
@@ -10,40 +11,26 @@ use crate::BaseScheduler;
 /// It add extra states to use in [`linked_list::List`].
 pub struct FifoTask<T> {
     inner: T,
-    links: Links<Self>,
+    link: LinkedListAtomicLink,
 }
-
-unsafe impl<T> Adapter for FifoTask<T> {
-    type EntryType = Self;
-
-    #[inline]
-    fn to_links(t: &Self) -> &Links<Self> {
-        &t.links
-    }
-}
-
 impl<T> FifoTask<T> {
     /// Creates a new [`FifoTask`] from the inner task struct.
     pub const fn new(inner: T) -> Self {
         Self {
             inner,
-            links: Links::new(),
+            link: LinkedListAtomicLink::new(),
         }
     }
-
-    /// Returns a reference to the inner task struct.
-    pub const fn inner(&self) -> &T {
-        &self.inner
-    }
 }
-
 impl<T> Deref for FifoTask<T> {
     type Target = T;
-    #[inline]
+
     fn deref(&self) -> &Self::Target {
         &self.inner
     }
 }
+
+intrusive_adapter!(NodeAdapter<T> = Arc<FifoTask<T>>: FifoTask<T> { link: LinkedListAtomicLink });
 
 /// A simple FIFO (First-In-First-Out) cooperative scheduler.
 ///
@@ -55,14 +42,14 @@ impl<T> Deref for FifoTask<T> {
 ///
 /// It internally uses a linked list as the ready queue.
 pub struct FifoScheduler<T> {
-    ready_queue: List<Arc<FifoTask<T>>>,
+    ready_queue: LinkedList<NodeAdapter<T>>,
 }
 
 impl<T> FifoScheduler<T> {
     /// Creates a new empty [`FifoScheduler`].
     pub const fn new() -> Self {
         Self {
-            ready_queue: List::new(),
+            ready_queue: LinkedList::new(NodeAdapter::NEW),
         }
     }
     /// get the name of scheduler
@@ -81,7 +68,8 @@ impl<T> BaseScheduler for FifoScheduler<T> {
     }
 
     fn remove_task(&mut self, task: &Self::SchedItem) -> Option<Self::SchedItem> {
-        unsafe { self.ready_queue.remove(task) }
+        let mut cursor = unsafe { self.ready_queue.cursor_mut_from_ptr(Arc::as_ptr(task)) };
+        cursor.remove()
     }
 
     fn pick_next_task(&mut self) -> Option<Self::SchedItem> {

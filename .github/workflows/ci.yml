@@ -21,6 +21,9 @@ jobs:
         with:
           arch: loongarch64
 
+      - name: Clippy
+        run: cargo clippy --target riscv64gc-unknown-none-elf --target riscv64gc-unknown-none-elf --all-features -- -D warnings
+
       - name: Build
         run: make all
 

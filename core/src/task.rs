@@ -2,6 +2,12 @@
 
 mod stat;
 
+use alloc::{
+    string::String,
+    sync::{Arc, Weak},
+    vec::Vec,
+};
+use event_listener::Event;
 use core::{
     cell::RefCell,
     ops::Deref,
@@ -9,11 +15,6 @@ use core::{
     time::Duration,
 };
 
-use alloc::{
-    string::String,
-    sync::{Arc, Weak},
-    vec::Vec,
-};
 use axerrno::{LinuxError, LinuxResult};
 use axhal::{arch::UspaceContext, time::monotonic_time_nanos};
 use axmm::AddrSpace;
@@ -28,6 +29,7 @@ use extern_trait::extern_trait;
 use linux_raw_sys::general::SI_KERNEL;
 use scope_local::{ActiveScope, Scope};
 use spin::{Once, RwLock};
+pub use stat::TaskStat;
 use weak_map::WeakMap;
 
 use crate::{
@@ -35,8 +37,6 @@ use crate::{
     resources::Rlimits,
     time::TimeManager,
 };
-
-pub use stat::TaskStat;
 
 /// Create a new user task.
 pub fn new_user_task(
@@ -61,7 +61,7 @@ pub fn new_user_task(
             unsafe { uctx.enter_uspace(kstack_top) }
         },
         name.into(),
-        starry_config::KERNEL_STACK_SIZE,
+        crate::config::KERNEL_STACK_SIZE,
     )
 }
 
@@ -109,7 +109,8 @@ impl StarryTaskExt {
     }
 }
 
-/// Update the time statistics to reflect a switch from kernel mode to user mode.
+/// Update the time statistics to reflect a switch from kernel mode to user
+/// mode.
 pub fn time_stat_from_kernel_to_user() {
     let curr = current();
     let thr_data = StarryTaskExt::of(&curr).thread_data();
@@ -123,7 +124,8 @@ pub fn time_stat_from_kernel_to_user() {
         });
 }
 
-/// Update the time statistics to reflect a switch from user mode to kernel mode.
+/// Update the time statistics to reflect a switch from user mode to kernel
+/// mode.
 pub fn time_stat_from_user_to_kernel() {
     let curr = current();
     let thr_data = StarryTaskExt::of(&curr).thread_data();
@@ -139,11 +141,13 @@ pub fn time_stat_from_user_to_kernel() {
 
 #[doc(hidden)]
 pub struct WaitQueueWrapper(WaitQueue);
+
 impl Default for WaitQueueWrapper {
     fn default() -> Self {
         Self(WaitQueue::new())
     }
 }
+
 impl axsignal::api::WaitQueue for WaitQueueWrapper {
     fn wait_timeout(&self, timeout: Option<Duration>) -> bool {
         if let Some(timeout) = timeout {
@@ -162,7 +166,9 @@ impl axsignal::api::WaitQueue for WaitQueueWrapper {
 ///  A wrapper type that assumes the inner type is `Sync`.
 #[repr(transparent)]
 pub struct AssumeSync<T>(T);
+
 unsafe impl<T> Sync for AssumeSync<T> {}
+
 impl<T> Deref for AssumeSync<T> {
     type Target = T;
 
@@ -180,7 +186,8 @@ pub struct ThreadData {
     ///
     /// See <https://manpages.debian.org/unstable/manpages-dev/set_tid_address.2.en.html#clear_child_tid>
     ///
-    /// When the thread exits, the kernel clears the word at this address if it is not NULL.
+    /// When the thread exits, the kernel clears the word at this address if it
+    /// is not NULL.
     pub clear_child_tid: AtomicUsize,
 
     /// The head of the robust list
@@ -263,8 +270,8 @@ pub struct ProcessData {
     /// The resource limits
     pub rlim: RwLock<Rlimits>,
 
-    /// The child exit wait queue
-    pub child_exit_wq: WaitQueue,
+    /// The child exit wait event
+    pub child_exit_event: Event,
     /// The exit signal of the thread
     pub exit_signal: Option<Signo>,
 
@@ -290,17 +297,17 @@ impl ProcessData {
             exe_path: RwLock::new(exe_path),
             aspace,
             scope: RwLock::new(Scope::new()),
-            heap_bottom: AtomicUsize::new(starry_config::USER_HEAP_BASE),
-            heap_top: AtomicUsize::new(starry_config::USER_HEAP_BASE),
+            heap_bottom: AtomicUsize::new(crate::config::USER_HEAP_BASE),
+            heap_top: AtomicUsize::new(crate::config::USER_HEAP_BASE),
 
             rlim: RwLock::default(),
 
-            child_exit_wq: WaitQueue::new(),
+            child_exit_event: Event::new(),
             exit_signal,
 
             signal: Arc::new(ProcessSignalManager::new(
                 signal_actions,
-                starry_config::SIGNAL_TRAMPOLINE,
+                crate::config::SIGNAL_TRAMPOLINE,
             )),
 
             futex_table: FutexTable::new(),
@@ -347,8 +354,11 @@ impl ProcessData {
 static SHARED_FUTEX_TABLE: FutexTable = FutexTable::new();
 
 static THREAD_TABLE: RwLock<WeakMap<Pid, Weak<Thread>>> = RwLock::new(WeakMap::new());
+
 static PROCESS_TABLE: RwLock<WeakMap<Pid, Weak<Process>>> = RwLock::new(WeakMap::new());
+
 static PROCESS_GROUP_TABLE: RwLock<WeakMap<Pid, Weak<ProcessGroup>>> = RwLock::new(WeakMap::new());
+
 static SESSION_TABLE: RwLock<WeakMap<Pid, Weak<Session>>> = RwLock::new(WeakMap::new());
 
 /// Cleanup expired entries in the task tables.
@@ -400,10 +410,12 @@ pub fn processes() -> Vec<Arc<Process>> {
 pub fn get_thread(tid: Pid) -> LinuxResult<Arc<Thread>> {
     THREAD_TABLE.read().get(&tid).ok_or(LinuxError::ESRCH)
 }
+
 /// Finds the process with the given PID.
 pub fn get_process(pid: Pid) -> LinuxResult<Arc<Process>> {
     PROCESS_TABLE.read().get(&pid).ok_or(LinuxError::ESRCH)
 }
+
 /// Finds the process group with the given PGID.
 pub fn get_process_group(pgid: Pid) -> LinuxResult<Arc<ProcessGroup>> {
     PROCESS_GROUP_TABLE
@@ -411,6 +423,7 @@ pub fn get_process_group(pgid: Pid) -> LinuxResult<Arc<ProcessGroup>> {
         .get(&pgid)
         .ok_or(LinuxError::ESRCH)
 }
+
 /// Finds the session with the given SID.
 pub fn get_session(sid: Pid) -> LinuxResult<Arc<Session>> {
     SESSION_TABLE.read().get(&sid).ok_or(LinuxError::ESRCH)

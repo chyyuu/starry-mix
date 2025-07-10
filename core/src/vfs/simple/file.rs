@@ -1,6 +1,6 @@
+use alloc::{borrow::Cow, sync::Arc, vec::Vec};
 use core::{any::Any, cmp::Ordering};
 
-use alloc::{borrow::Cow, sync::Arc, vec::Vec};
 use axfs_ng_vfs::{
     FileNodeOps, FilesystemOps, Metadata, MetadataUpdate, NodeOps, NodePermission, NodeType,
     VfsError, VfsResult,
@@ -21,6 +21,7 @@ pub enum SimpleFileOperation<'a> {
 }
 
 pub struct RwFile<F>(F);
+
 impl<F, R> RwFile<F>
 where
     F: Fn(SimpleFileOperation) -> VfsResult<Option<R>> + Send + Sync,
@@ -30,6 +31,7 @@ where
         Self(imp)
     }
 }
+
 impl<F, R> SimpleFileOps for RwFile<F>
 where
     F: Fn(SimpleFileOperation) -> VfsResult<Option<R>> + Send + Sync,
@@ -62,6 +64,7 @@ pub struct SimpleFile<M: RawMutex> {
     node: SimpleFsNode<M>,
     ops: Arc<dyn SimpleFileOps>,
 }
+
 impl<M: RawMutex + Send + Sync + 'static> SimpleFile<M> {
     pub fn new(fs: Arc<SimpleFs<M>>, ops: impl SimpleFileOps + 'static) -> Arc<Self> {
         let node = SimpleFsNode::new(fs, NodeType::RegularFile, NodePermission::default());
@@ -75,10 +78,15 @@ impl<M: RawMutex + Send + Sync + 'static> SimpleFile<M> {
 #[inherit_methods(from = "self.node")]
 impl<M: RawMutex + Send + Sync + 'static> NodeOps<M> for SimpleFile<M> {
     fn inode(&self) -> u64;
+
     fn metadata(&self) -> VfsResult<Metadata>;
+
     fn update_metadata(&self, update: MetadataUpdate) -> VfsResult<()>;
+
     fn filesystem(&self) -> &dyn FilesystemOps<M>;
+
     fn sync(&self, data_only: bool) -> VfsResult<()>;
+
     fn into_any(self: Arc<Self>) -> Arc<dyn Any + Send + Sync> {
         self
     }
