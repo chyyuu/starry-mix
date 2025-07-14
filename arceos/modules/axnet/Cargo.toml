@@ -27,8 +27,8 @@ axdriver = { workspace = true, features = ["net"] }
 axdriver_net = { git = "https://github.com/arceos-org/axdriver_crates.git", tag = "v0.1.2" }
 
 [dependencies.smoltcp]
-git = "https://github.com/rcore-os/smoltcp.git"
-rev = "8bf9a9a"
+git = "https://github.com/Starry-Mix-THU/smoltcp.git"
+rev = "20fe64b"
 default-features = false
 features = [
   "alloc", "log",   # no std
@@ -37,7 +37,6 @@ features = [
   "medium-ip",
   "proto-ipv4",
   "proto-ipv6",
-  "proto-igmp",
   "socket-raw", "socket-icmp", "socket-udp", "socket-tcp", "socket-dns",
   # "fragmentation-buffer-size-65536", "proto-ipv4-fragmentation",
   # "reassembly-buffer-size-65536", "reassembly-buffer-count-32",

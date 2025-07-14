@@ -1,17 +1,18 @@
 use core::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+
 use smoltcp::wire::{IpAddress, IpEndpoint, Ipv4Address, Ipv6Address};
 
 pub const fn from_core_ipaddr(ip: IpAddr) -> IpAddress {
     match ip {
-        IpAddr::V4(ipv4) => IpAddress::Ipv4(Ipv4Address(ipv4.octets())),
-        IpAddr::V6(ipv6) => IpAddress::Ipv6(Ipv6Address(ipv6.octets())),
+        IpAddr::V4(ipv4) => IpAddress::Ipv4(Ipv4Address::from_octets(ipv4.octets())),
+        IpAddr::V6(ipv6) => IpAddress::Ipv6(Ipv6Address::from_octets(ipv6.octets())),
     }
 }
 
 pub const fn into_core_ipaddr(ip: IpAddress) -> IpAddr {
     match ip {
-        IpAddress::Ipv4(ipv4) => IpAddr::V4(Ipv4Addr::from_octets(ipv4.0)),
-        IpAddress::Ipv6(ipv6) => IpAddr::V6(Ipv6Addr::from_octets(ipv6.0)),
+        IpAddress::Ipv4(ipv4) => IpAddr::V4(Ipv4Addr::from_octets(ipv4.octets())),
+        IpAddress::Ipv6(ipv6) => IpAddr::V6(Ipv6Addr::from_octets(ipv6.octets())),
     }
 }
 

@@ -11,9 +11,9 @@
 
 [package]
 edition = "2021"
-rust-version = "1.65"
+rust-version = "1.81"
 name = "smoltcp"
-version = "0.11.0"
+version = "0.12.0"
 authors = ["whitequark <whitequark@whitequark.org>"]
 build = "build.rs"
 autolib = false
@@ -40,6 +40,7 @@ license = "0BSD"
 repository = "https://github.com/smoltcp-rs/smoltcp.git"
 
 [features]
+_netsim = []
 _proto-fragmentation = []
 alloc = [
     "managed/alloc",
@@ -62,7 +63,6 @@ default = [
     "phy-raw_socket",
     "phy-tuntap_interface",
     "proto-ipv4",
-    "proto-igmp",
     "proto-dhcpv4",
     "proto-ipv6",
     "proto-dns",
@@ -77,6 +77,7 @@ default = [
     "socket-mdns",
     "packetmeta-id",
     "async",
+    "multicast",
 ]
 defmt = [
     "dep:defmt",
@@ -132,6 +133,7 @@ iface-max-multicast-group-count-6 = []
 iface-max-multicast-group-count-64 = []
 iface-max-multicast-group-count-7 = []
 iface-max-multicast-group-count-8 = []
+iface-max-route-count-0 = []
 iface-max-route-count-1 = []
 iface-max-route-count-1024 = []
 iface-max-route-count-128 = []
@@ -190,6 +192,7 @@ medium-ieee802154 = [
     "proto-sixlowpan",
 ]
 medium-ip = ["socket"]
+multicast = []
 packetmeta-id = []
 phy-raw_socket = [
     "std",
@@ -202,7 +205,6 @@ phy-tuntap_interface = [
 ]
 proto-dhcpv4 = ["proto-ipv4"]
 proto-dns = []
-proto-igmp = ["proto-ipv4"]
 proto-ipsec = [
     "proto-ipsec-ah",
     "proto-ipsec-esp",
@@ -362,6 +364,17 @@ required-features = [
 ]
 
 [[example]]
+name = "loopback_benchmark"
+path = "examples/loopback_benchmark.rs"
+required-features = [
+    "std",
+    "log",
+    "medium-ethernet",
+    "proto-ipv4",
+    "socket-tcp",
+]
+
+[[example]]
 name = "multicast"
 path = "examples/multicast.rs"
 required-features = [
@@ -370,7 +383,19 @@ required-features = [
     "medium-ip",
     "phy-tuntap_interface",
     "proto-ipv4",
-    "proto-igmp",
+    "multicast",
+    "socket-udp",
+]
+
+[[example]]
+name = "multicast6"
+path = "examples/multicast6.rs"
+required-features = [
+    "std",
+    "medium-ethernet",
+    "medium-ip",
+    "phy-tuntap_interface",
+    "proto-ipv6",
     "socket-udp",
 ]
 
@@ -438,6 +463,11 @@ required-features = [
     "proto-ipv4",
 ]
 
+[[test]]
+name = "netsim"
+path = "tests/netsim.rs"
+required-features = ["_netsim"]
+
 [[bench]]
 name = "bench"
 path = "benches/bench.rs"
@@ -455,7 +485,8 @@ version = "1.0"
 default-features = false
 
 [dependencies.defmt]
-version = "0.3"
+version = "0.3.8"
+features = ["ip_in_core"]
 optional = true
 
 [dependencies.libc]
@@ -475,9 +506,19 @@ default-features = false
 [dev-dependencies]
 env_logger = "0.10"
 getopts = "0.2"
+insta = "1.41.1"
 rand = "0.8"
+rand_chacha = "0.3.1"
 rstest = "0.17"
 url = "2.0"
+
+[dev-dependencies.idna]
+version = "=1.0.1"
+
+[lints.rust.unexpected_cfgs]
+level = "warn"
+priority = 0
+check-cfg = ["cfg(fuzzing)"]
 
 [profile.release]
 debug = 2
