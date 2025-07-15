@@ -30,7 +30,7 @@ spin = { version = "0.9", features = ["lock_api"] }
 
 [dependencies.lwext4_rust]
 git = "https://github.com/Starry-Mix-THU/lwext4_rust"
-rev = "5c2c386"
+rev = "9d40ad9"
 default-features = false
 optional = true
 

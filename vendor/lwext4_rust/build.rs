@@ -10,8 +10,7 @@ fn main() {
     let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
     let lwext4_lib = &format!("lwext4-{arch}");
     {
-        let mut command = Command::new("make");
-        command
+        let status = Command::new("make")
             .args([
                 "musl-generic",
                 "-C",
@@ -21,11 +20,7 @@ fn main() {
             .arg(format!(
                 "ULIBC={}",
                 if cfg!(feature = "std") { "OFF" } else { "ON" }
-            ));
-        if env::var("TARGET").unwrap().ends_with("-softfloat") {
-            command.arg("CFLAGS=-msoft-float");
-        }
-        let status = command
+            ))
             .status()
             .expect("failed to execute process: make lwext4");
         assert!(status.success());
