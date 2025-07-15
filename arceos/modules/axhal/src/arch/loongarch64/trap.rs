@@ -41,6 +41,7 @@ fn loongarch64_trap_handler(tf: &mut TrapFrame, from_user: bool) {
     if matches!(trap, Trap::Exception(_)) {
         unmask_irqs(tf);
     }
+    crate::trap::pre_trap_callback(tf, from_user);
 
     match trap {
         #[cfg(feature = "uspace")]

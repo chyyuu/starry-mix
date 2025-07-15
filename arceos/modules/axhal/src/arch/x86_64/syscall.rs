@@ -24,6 +24,7 @@ fn x86_syscall_handler(tf: &mut TrapFrame) {
     super::tls::switch_to_kernel_fs_base(tf);
     #[cfg(target_os = "none")]
     super::trap::unmask_irqs(tf);
+    crate::trap::pre_trap_callback(tf, true);
     handle_syscall(tf);
     crate::trap::post_trap_callback(tf, true);
     super::tls::switch_to_user_fs_base(tf);

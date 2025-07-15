@@ -107,7 +107,7 @@ impl MappingBackend for Backend {
     fn map(&self, start: VirtAddr, size: usize, flags: MappingFlags, pt: &mut PageTable) -> bool {
         let range = VirtAddrRange::from_start_size(start, size);
         if let Err(err) = BackendOps::map(self, range, flags, pt) {
-            warn!("Failewd to map area: {:?}", err);
+            warn!("Failed to map area: {:?}", err);
             false
         } else {
             true

@@ -52,6 +52,7 @@ fn riscv_trap_handler(tf: &mut TrapFrame, from_user: bool) {
         if scause.is_exception() {
             unmask_irqs(tf);
         }
+        crate::trap::pre_trap_callback(tf, from_user);
         match cause {
             #[cfg(feature = "uspace")]
             Trap::Exception(E::UserEnvCall) => {

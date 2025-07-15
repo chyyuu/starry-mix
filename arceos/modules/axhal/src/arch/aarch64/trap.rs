@@ -17,9 +17,9 @@ global_asm!(
 #[allow(dead_code)]
 enum TrapKind {
     Synchronous = 0,
-    Irq = 1,
-    Fiq = 2,
-    SError = 3,
+    Irq         = 1,
+    Fiq         = 2,
+    SError      = 3,
 }
 
 #[repr(u8)]
@@ -47,6 +47,7 @@ fn invalid_exception(tf: &TrapFrame, kind: TrapKind, source: TrapSource) {
 
 #[unsafe(no_mangle)]
 fn handle_irq_exception(tf: &mut TrapFrame, source: TrapSource) {
+    crate::trap::pre_trap_callback(tf, source.is_from_user());
     handle_trap!(IRQ, 0);
     crate::trap::post_trap_callback(tf, source.is_from_user());
 }
@@ -109,6 +110,7 @@ fn handle_sync_exception(tf: &mut TrapFrame, source: TrapSource) {
     let iss = esr.read(ESR_EL1::ISS);
 
     unmask_irqs(tf);
+    crate::trap::pre_trap_callback(tf, source.is_from_user());
 
     match esr.read_as_enum(ESR_EL1::EC) {
         #[cfg(feature = "uspace")]
@@ -140,12 +142,12 @@ fn handle_sync_exception(tf: &mut TrapFrame, source: TrapSource) {
 // Interrupt unmasking function for exception handling.
 // NOTE: It must be invoked after the switch to kernel mode has finished
 //
-// If interrupts were enabled before the exception (`I` bit in `SPSR` is unmask),
-// re-enable interrupts before handling the exception.
+// If interrupts were enabled before the exception (`I` bit in `SPSR` is
+// unmask), re-enable interrupts before handling the exception.
 //
 // On aarch64, when an exception occurs, the `CPSR` register value is stored in
-// `SPSR_EL1`, where the `I` bit records whether the interrupt is enabled or not.
-// `I::unmask` enable_irqs
+// `SPSR_EL1`, where the `I` bit records whether the interrupt is enabled or
+// not. `I::unmask` enable_irqs
 fn unmask_irqs(tf: &TrapFrame) {
     const I_MASK: u64 = 1 << 7;
     if tf.spsr & I_MASK != I_MASK {
