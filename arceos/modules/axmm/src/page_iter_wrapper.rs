@@ -62,7 +62,7 @@ impl PageIterWrapper {
     /// let start_addr = VirtAddr::from(0x1000);
     /// let end_addr = VirtAddr::from(0x3000);
     /// let iter = PageIterWrapper::new(start_addr, end_addr, PageSize::Size4K);
-    /// ```    
+    /// ```
     pub fn new(start: VirtAddr, end: VirtAddr, page_size: PageSize) -> Option<Self> {
         match page_size {
             PageSize::Size4K => PageIter4K::<VirtAddr>::new(start, end).map(Self::Size4K),

@@ -2,9 +2,11 @@
 
 use core::ops::Deref;
 
-use ::alloc::{sync::Arc, vec::Vec};
+use ::alloc::vec::Vec;
+use axerrno::{LinuxError, LinuxResult};
 use axhal::paging::{MappingFlags, PageSize, PageTable};
-use memory_addr::{PhysAddr, VirtAddr};
+use enum_dispatch::enum_dispatch;
+use memory_addr::{PhysAddr, VirtAddr, VirtAddrRange};
 use memory_set::MappingBackend;
 
 mod alloc;
@@ -13,6 +15,11 @@ mod shared;
 
 #[allow(unused_imports)]
 pub(crate) use alloc::{alloc_frame, dealloc_frame};
+
+use crate::{
+    backend::{alloc::AllocBackend, linear::LinearBackend, shared::SharedBackend},
+    page_iter_wrapper::PageIterWrapper,
+};
 
 pub struct SharedPages {
     pub phys_pages: Vec<PhysAddr>,
@@ -35,69 +42,85 @@ impl Drop for SharedPages {
     }
 }
 
-/// A unified enum type for different memory mapping backends.
-///
-/// Currently, two backends are implemented:
-///
-/// - **Linear**: used for linear mappings. The target physical frames are
-///   contiguous and their addresses should be known when creating the mapping.
-/// - **Allocation**: used in general, or for lazy mappings. The target physical
-///   frames are obtained from the global allocator.
-#[derive(Clone)]
+fn pages_in(range: VirtAddrRange, align: PageSize) -> LinuxResult<PageIterWrapper> {
+    PageIterWrapper::new(range.start, range.end, align).ok_or(LinuxError::EINVAL)
+}
+
+#[enum_dispatch]
+pub trait BackendOps {
+    /// Returns the alignment of the backend.
+    fn align(&self) -> PageSize;
+
+    /// Map a memory region.
+    fn map(&self, range: VirtAddrRange, flags: MappingFlags, pt: &mut PageTable)
+    -> LinuxResult<()>;
+
+    /// Unmap a memory region.
+    fn unmap(&self, range: VirtAddrRange, pt: &mut PageTable) -> LinuxResult<()>;
+
+    /// Populate a memory region.
+    fn populate(
+        &self,
+        _range: VirtAddrRange,
+        _flags: MappingFlags,
+        _pt: &mut PageTable,
+    ) -> LinuxResult<()> {
+        Ok(())
+    }
+
+    /// Clone data (if necessay) into the new address space.
+    fn clone_data(
+        &self,
+        _range: VirtAddrRange,
+        _flags: MappingFlags,
+        _old_pt: &PageTable,
+        _new_pt: &mut PageTable,
+    ) -> LinuxResult<()> {
+        Ok(())
+    }
+
+    /// Handle page faults for the backend.
+    fn handle_page_fault(
+        &self,
+        _vaddr: VirtAddr,
+        _flags: MappingFlags,
+        _pt: &mut PageTable,
+    ) -> LinuxResult<bool> {
+        Ok(false)
+    }
+}
+
+/// Memory mapping backend.
+#[derive(Clone, Debug)]
+#[enum_dispatch(BackendOps)]
 pub enum Backend {
-    /// Linear mapping backend.
-    ///
-    /// The offset between the virtual address and the physical address is
-    /// constant, which is specified by `pa_va_offset`. For example, the virtual
-    /// address `vaddr` is mapped to the physical address `vaddr - pa_va_offset`.
-    Linear {
-        /// `vaddr - paddr`.
-        pa_va_offset: usize,
-        /// Alignment parameters for the starting address and memory range.
-        align: PageSize,
-    },
-    /// Allocation mapping backend.
-    ///
-    /// If `populate` is `true`, all physical frames are allocated when the
-    /// mapping is created, and no page faults are triggered during the memory
-    /// access. Otherwise, the physical frames are allocated on demand (by
-    /// handling page faults).
-    Alloc {
-        /// Whether to populate the physical frames when creating the mapping.
-        populate: bool,
-        /// Alignment parameters for the starting address and memory range.
-        align: PageSize,
-    },
-    Shared {
-        pages: Arc<SharedPages>,
-    },
+    Linear(LinearBackend),
+    Alloc(AllocBackend),
+    Shared(SharedBackend),
 }
 
 impl MappingBackend for Backend {
     type Addr = VirtAddr;
     type Flags = MappingFlags;
     type PageTable = PageTable;
+
     fn map(&self, start: VirtAddr, size: usize, flags: MappingFlags, pt: &mut PageTable) -> bool {
-        match *self {
-            Self::Linear {
-                pa_va_offset,
-                align: _,
-            } => Self::map_linear(start, size, flags, pt, pa_va_offset),
-            Self::Alloc { populate, align } => {
-                Self::map_alloc(start, size, flags, pt, populate, align)
-            }
-            Self::Shared { ref pages } => Self::map_shared(start, pages, flags, pt),
+        let range = VirtAddrRange::from_start_size(start, size);
+        if let Err(err) = BackendOps::map(self, range, flags, pt) {
+            warn!("Failewd to map area: {:?}", err);
+            false
+        } else {
+            true
         }
     }
 
     fn unmap(&self, start: VirtAddr, size: usize, pt: &mut PageTable) -> bool {
-        match *self {
-            Self::Linear {
-                pa_va_offset,
-                align: _,
-            } => Self::unmap_linear(start, size, pt, pa_va_offset),
-            Self::Alloc { populate, align } => Self::unmap_alloc(start, size, pt, populate, align),
-            Self::Shared { ref pages } => Self::unmap_shared(start, pages, pt),
+        let range = VirtAddrRange::from_start_size(start, size);
+        if let Err(err) = BackendOps::unmap(self, range, pt) {
+            warn!("Failed to unmap area: {:?}", err);
+            false
+        } else {
+            true
         }
     }
 
@@ -112,22 +135,5 @@ impl MappingBackend for Backend {
             .protect_region(start, size, new_flags, true, true)
             .map(|tlb| tlb.ignore())
             .is_ok()
-    }
-}
-
-impl Backend {
-    pub(crate) fn handle_page_fault(
-        &self,
-        vaddr: VirtAddr,
-        orig_flags: MappingFlags,
-        page_table: &mut PageTable,
-    ) -> bool {
-        match *self {
-            // Linear & shared mappings should not trigger page faults.
-            Self::Linear { .. } | Self::Shared { .. } => false,
-            Self::Alloc { populate, align } => {
-                Self::handle_page_fault_alloc(vaddr, orig_flags, page_table, populate, align)
-            }
-        }
     }
 }

@@ -27,8 +27,11 @@ name = "axfs_ng_vfs"
 path = "src/lib.rs"
 
 [dependencies]
-axerrno = "0.1.0"
 bitflags = "2.9.0"
 inherit-methods-macro = "0.1.0"
 lock_api = "0.4.12"
 log = "=0.4.21"
+
+[dependencies.axerrno]
+git = "https://github.com/Starry-Mix-THU/axerrno.git"
+rev = "f5d8f86"

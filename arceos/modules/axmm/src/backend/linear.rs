@@ -1,47 +1,54 @@
-use axhal::paging::{MappingFlags, PageSize, PageTable};
-use memory_addr::{PhysAddr, VirtAddr};
+use axerrno::LinuxResult;
+use axhal::paging::{MappingFlags, PageTable};
+use memory_addr::{PhysAddr, PhysAddrRange, VirtAddr, VirtAddrRange};
+use page_table_multiarch::PageSize;
 
 use super::Backend;
+use crate::backend::BackendOps;
 
-impl Backend {
-    /// Creates a new linear mapping backend.
-    pub const fn new_linear(pa_va_offset: usize, align: PageSize) -> Self {
-        Self::Linear {
-            pa_va_offset,
-            align,
-        }
+/// Linear mapping backend.
+///
+/// The offset between the virtual address and the physical address is constant,
+/// which is specified by `pa_va_offset`. For example, the virtual address
+/// `vaddr` is mapped to the physical address `vaddr - pa_va_offset`.
+#[derive(Clone, Debug)]
+pub struct LinearBackend {
+    /// `vaddr - paddr`.
+    pa_va_offset: usize,
+}
+impl BackendOps for LinearBackend {
+    fn align(&self) -> PageSize {
+        PageSize::Size4K
     }
 
-    pub(crate) fn map_linear(
-        start: VirtAddr,
-        size: usize,
+    fn map(
+        &self,
+        range: VirtAddrRange,
         flags: MappingFlags,
         pt: &mut PageTable,
-        pa_va_offset: usize,
-    ) -> bool {
-        let va_to_pa = |va: VirtAddr| PhysAddr::from(va.as_usize().wrapping_sub(pa_va_offset));
-        debug!(
-            "map_linear: [{:#x}, {:#x}) -> [{:#x}, {:#x}) {:?}",
-            start,
-            start + size,
-            va_to_pa(start),
-            va_to_pa(start + size),
-            flags
-        );
-        pt.map_region(start, va_to_pa, size, flags, true, false)
-            .map(|tlb| tlb.ignore()) // TLB flush on map is unnecessary, as there are no outdated mappings.
-            .is_ok()
+    ) -> LinuxResult<()> {
+        let va_to_pa = |va: VirtAddr| PhysAddr::from(va.as_usize().wrapping_sub(self.pa_va_offset));
+        let pa_range = PhysAddrRange::from_start_size(va_to_pa(range.start), range.size());
+        debug!("map_linear: {:?} -> {:?} {:?}", range, pa_range, flags);
+        pt.map_region(range.start, va_to_pa, range.size(), flags, true, false)
+            .unwrap()
+            .ignore();
+        Ok(())
     }
 
-    pub(crate) fn unmap_linear(
-        start: VirtAddr,
-        size: usize,
-        pt: &mut PageTable,
-        _pa_va_offset: usize,
-    ) -> bool {
-        debug!("unmap_linear: [{:#x}, {:#x})", start, start + size);
-        pt.unmap_region(start, size, true)
-            .map(|tlb| tlb.ignore()) // flush each page on unmap, do not flush the entire TLB.
-            .is_ok()
+    fn unmap(&self, range: VirtAddrRange, pt: &mut PageTable) -> LinuxResult<()> {
+        let va_to_pa = |va: VirtAddr| PhysAddr::from(va.as_usize().wrapping_sub(self.pa_va_offset));
+        let pa_range = PhysAddrRange::from_start_size(va_to_pa(range.start), range.size());
+        debug!("unmap_linear: {:?} -> {:?}", range, pa_range);
+        pt.unmap_region(range.start, range.size(), true)
+            .unwrap()
+            .ignore();
+        Ok(())
+    }
+}
+
+impl Backend {
+    pub fn new_linear(pa_va_offset: usize) -> Self {
+        Self::Linear(LinearBackend { pa_va_offset })
     }
 }
