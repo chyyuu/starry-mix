@@ -412,7 +412,7 @@ dependencies = [
  "axdriver_block",
  "axerrno 0.1.0 (git+https://github.com/Starry-Mix-THU/axerrno.git?rev=f5d8f86)",
  "axfs-ng-vfs",
- "axio 0.1.1 (git+https://github.com/Starry-Mix-THU/axio.git?rev=e662ff6)",
+ "axio 0.1.1 (git+https://github.com/Starry-Mix-THU/axio.git?rev=b9dbe7c)",
  "axsync",
  "bitflags 2.9.1",
  "cfg-if",
@@ -513,7 +513,7 @@ dependencies = [
 [[package]]
 name = "axio"
 version = "0.1.1"
-source = "git+https://github.com/Starry-Mix-THU/axio.git?rev=e662ff6#e662ff684804519fc95df45d95bd77abc3decb88"
+source = "git+https://github.com/Starry-Mix-THU/axio.git?rev=b9dbe7c#b9dbe7ccc0d1f52e712aa99b8f1852fe82dd19c0"
 dependencies = [
  "axerrno 0.1.0 (git+https://github.com/Starry-Mix-THU/axerrno.git?rev=f5d8f86)",
 ]
@@ -557,7 +557,7 @@ dependencies = [
  "axdriver_net",
  "axerrno 0.1.0 (git+https://github.com/Starry-Mix-THU/axerrno.git?rev=f5d8f86)",
  "axhal",
- "axio 0.1.1 (git+https://github.com/Starry-Mix-THU/axio.git?rev=e662ff6)",
+ "axio 0.1.1 (git+https://github.com/Starry-Mix-THU/axio.git?rev=b9dbe7c)",
  "axsync",
  "axtask",
  "bitflags 2.9.1",
