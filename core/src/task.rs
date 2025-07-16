@@ -15,7 +15,7 @@ use core::{
 };
 
 use axerrno::{LinuxError, LinuxResult};
-use axhal::arch::UspaceContext;
+use axhal::context::UspaceContext;
 use axmm::AddrSpace;
 use axprocess::{Pid, Process, ProcessGroup, Session, Thread};
 use axsignal::{
@@ -34,6 +34,7 @@ use weak_map::WeakMap;
 
 use crate::{
     futex::{FutexKey, FutexTable},
+    mm::access_user_memory,
     resources::Rlimits,
     time::{TimeManager, TimerState},
 };
@@ -47,9 +48,11 @@ pub fn new_user_task(
     TaskInner::new(
         move || {
             let curr = axtask::current();
-            if let Some(tid) = set_child_tid {
-                *tid = curr.id().as_u64() as Pid;
-            }
+            access_user_memory(|| {
+                if let Some(tid) = set_child_tid {
+                    *tid = curr.id().as_u64() as Pid;
+                }
+            });
 
             let kstack_top = curr.kernel_stack_top().unwrap();
             info!(
@@ -401,6 +404,11 @@ pub fn add_thread_to_table(thread: &Arc<Thread>) {
         return;
     }
     session_table.insert(session.sid(), &session);
+}
+
+/// Lists all threads.
+pub fn threads() -> Vec<Arc<Thread>> {
+    THREAD_TABLE.read().values().collect()
 }
 
 /// Lists all processes.

@@ -2,15 +2,13 @@ mod fs;
 mod inode;
 mod util;
 
+use axdriver::{AxBlockDevice, prelude::*};
 pub use fs::*;
 pub use inode::*;
-
-use axdriver::AxBlockDevice;
-#[allow(unused_imports)]
-use axdriver::prelude::*;
 use lwext4_rust::{BlockDevice, EXT4_DEV_BSIZE, Ext4Error, Ext4Result, ffi::EIO};
 
 pub(crate) struct Ext4Disk(AxBlockDevice);
+
 impl BlockDevice for Ext4Disk {
     fn read_blocks(&mut self, block_id: u64, buf: &mut [u8]) -> Ext4Result<usize> {
         let mut block_buf = [0u8; EXT4_DEV_BSIZE];

@@ -4,14 +4,13 @@ use core::sync::atomic::AtomicUsize;
 use core::{
     alloc::Layout,
     cell::UnsafeCell,
-    convert::Infallible,
     fmt,
     ops::Deref,
     ptr::NonNull,
     sync::atomic::{AtomicBool, AtomicI32, AtomicU8, AtomicU64, Ordering},
 };
 
-use axhal::arch::TaskContext;
+use axhal::context::TaskContext;
 #[cfg(feature = "tls")]
 use axhal::tls::TlsArea;
 use kernel_guard::NoPreemptIrqSave;
@@ -53,11 +52,11 @@ pub unsafe trait TaskExt {
 /// The inner task structure.
 pub struct TaskInner {
     id: TaskId,
-    name: UnsafeCell<String>,
+    name: SpinNoIrq<String>,
     is_idle: bool,
     is_init: bool,
 
-    entry: Option<*mut dyn FnOnce() -> Infallible>,
+    entry: Option<Box<dyn FnOnce() -> !>>,
     state: AtomicU8,
 
     /// CPU affinity mask.
@@ -123,13 +122,14 @@ impl From<u8> for TaskState {
 }
 
 unsafe impl Send for TaskInner {}
+
 unsafe impl Sync for TaskInner {}
 
 impl TaskInner {
     /// Create a new task with the given entry function and stack size.
     pub fn new<F>(entry: F, name: String, stack_size: usize) -> Self
     where
-        F: FnOnce() -> Infallible + Send + 'static,
+        F: FnOnce() -> ! + Send + 'static,
     {
         let mut t = Self::new_common(TaskId::new(), name);
         debug!("new task: {}", t.id_name());
@@ -140,7 +140,7 @@ impl TaskInner {
         #[cfg(not(feature = "tls"))]
         let tls = VirtAddr::from(0);
 
-        t.entry = Some(Box::into_raw(Box::new(entry)));
+        t.entry = Some(Box::new(entry));
         t.ctx_mut().init(task_entry as usize, kstack.top(), tls);
         t.kstack = Some(kstack);
         if t.name() == "idle" {
@@ -155,15 +155,13 @@ impl TaskInner {
     }
 
     /// Gets the name of the task.
-    pub fn name(&self) -> &str {
-        unsafe { (*self.name.get()).as_str() }
+    pub fn name(&self) -> String {
+        self.name.lock().clone()
     }
 
     /// Set the name of the task.
     pub fn set_name(&self, name: &str) {
-        unsafe {
-            *self.name.get() = String::from(name);
-        }
+        *self.name.lock() = String::from(name);
     }
 
     /// Get a combined string of the task ID and name.
@@ -224,20 +222,6 @@ impl TaskInner {
     pub fn set_cpumask(&self, cpumask: AxCpuMask) {
         *self.cpumask.lock() = cpumask
     }
-
-    /// Read the top address of the kernel stack for the task.
-    #[inline]
-    pub fn get_kernel_stack_top(&self) -> Option<usize> {
-        if let Some(kstack) = &self.kstack {
-            return Some(kstack.top().as_usize());
-        }
-        None
-    }
-
-    /// Returns the exit code of the task.
-    pub fn exit_code(&self) -> i32 {
-        self.exit_code.load(Ordering::Acquire)
-    }
 }
 
 // private methods
@@ -245,7 +229,7 @@ impl TaskInner {
     fn new_common(id: TaskId, name: String) -> Self {
         Self {
             id,
-            name: UnsafeCell::new(name),
+            name: SpinNoIrq::new(name),
             is_idle: false,
             is_init: false,
             entry: None,
@@ -296,15 +280,13 @@ impl TaskInner {
         Arc::new(AxTask::new(self))
     }
 
-    /// Returns the task's current state.
     #[inline]
     pub fn state(&self) -> TaskState {
         self.state.load(Ordering::Acquire).into()
     }
 
-    /// Set the task's state.
     #[inline]
-    pub fn set_state(&self, state: TaskState) {
+    pub(crate) fn set_state(&self, state: TaskState) {
         self.state.store(state as u8, Ordering::Release)
     }
 
@@ -404,13 +386,13 @@ impl TaskInner {
     #[inline]
     #[cfg(feature = "preempt")]
     pub(crate) fn disable_preempt(&self) {
-        self.preempt_disable_count.fetch_add(1, Ordering::Relaxed);
+        self.preempt_disable_count.fetch_add(1, Ordering::Release);
     }
 
     #[inline]
     #[cfg(feature = "preempt")]
     pub(crate) fn enable_preempt(&self, resched: bool) {
-        if self.preempt_disable_count.fetch_sub(1, Ordering::Relaxed) == 1 && resched {
+        if self.preempt_disable_count.fetch_sub(1, Ordering::Release) == 1 && resched {
             // If current task is pending to be preempted, do rescheduling.
             Self::current_check_preempt_pending();
         }
@@ -459,12 +441,6 @@ impl TaskInner {
     #[inline]
     pub(crate) fn set_on_cpu(&self, on_cpu: bool) {
         self.on_cpu.store(on_cpu, Ordering::Release)
-    }
-
-    pub(crate) unsafe fn drop_entry(&self) {
-        if let Some(entry) = self.entry {
-            drop(unsafe { Box::from_raw(entry) });
-        }
     }
 }
 
@@ -518,7 +494,7 @@ pub struct CurrentTask(ManuallyDrop<AxTaskRef>);
 
 impl CurrentTask {
     pub(crate) fn try_get() -> Option<Self> {
-        let ptr: *const super::AxTask = axhal::cpu::current_task_ptr();
+        let ptr: *const super::AxTask = axhal::percpu::current_task_ptr();
         if !ptr.is_null() {
             Some(Self(unsafe { ManuallyDrop::new(AxTaskRef::from_raw(ptr)) }))
         } else {
@@ -547,11 +523,11 @@ impl CurrentTask {
         assert!(init_task.is_init());
         #[cfg(feature = "tls")]
         unsafe {
-            axhal::arch::write_thread_pointer(init_task.tls.tls_ptr() as usize);
-        }
+            axhal::asm::write_thread_pointer(init_task.tls.tls_ptr() as usize)
+        };
         let ptr = Arc::into_raw(init_task);
         unsafe {
-            axhal::cpu::set_current_task_ptr(ptr);
+            axhal::percpu::set_current_task_ptr(ptr);
         }
     }
 
@@ -560,7 +536,7 @@ impl CurrentTask {
         ManuallyDrop::into_inner(arc); // `call Arc::drop()` to decrease prev task reference count.
         let ptr = Arc::into_raw(next);
         unsafe {
-            axhal::cpu::set_current_task_ptr(ptr);
+            axhal::percpu::set_current_task_ptr(ptr);
         }
     }
 }
@@ -576,6 +552,7 @@ impl Deref for CurrentTask {
 pub(crate) struct AxWaker {
     task: AxTaskRef,
 }
+
 impl AxWaker {
     pub fn new(task: AxTaskRef) -> Self {
         Self { task }
@@ -586,6 +563,7 @@ impl AxWaker {
         select_run_queue::<NoPreemptIrqSave>(&self.task).unblock_task(self.task.clone(), true);
     }
 }
+
 impl Wake for AxWaker {
     fn wake(self: Arc<Self>) {
         self.wake_by_ref();
@@ -605,11 +583,14 @@ extern "C" fn task_entry() -> ! {
     // Enable irq (if feature "irq" is enabled) before running the task entry
     // function.
     #[cfg(feature = "irq")]
-    axhal::arch::enable_irqs();
+    axhal::asm::enable_irqs();
     let task = crate::current();
-    if let Some(entry) = task.entry {
-        #[allow(unreachable_code)]
-        match unsafe { Box::from_raw(entry)() } {}
+    if let Some(entry) = &task.entry {
+        // FIXME: take and drop it
+        unsafe {
+            let ptr = &raw const **entry;
+            Box::from_raw(ptr.cast_mut())()
+        }
     } else {
         crate::exit(0);
     }

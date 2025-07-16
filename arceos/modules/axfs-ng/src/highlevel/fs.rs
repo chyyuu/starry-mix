@@ -5,13 +5,13 @@ use alloc::{
     sync::Arc,
     vec::Vec,
 };
-use axio::{Read, Write};
-use lock_api::RawMutex;
 
 use axfs_ng_vfs::{
     Location, Metadata, NodePermission, NodeType, VfsError, VfsResult,
     path::{Component, Components, Path, PathBuf},
 };
+use axio::{Read, Write};
+use lock_api::RawMutex;
 
 use super::{File, FileFlags};
 
@@ -41,6 +41,7 @@ pub struct FsContext<M> {
     root_dir: Location<M>,
     current_dir: Location<M>,
 }
+
 impl<M> Clone for FsContext<M> {
     fn clone(&self) -> Self {
         Self {
@@ -49,6 +50,7 @@ impl<M> Clone for FsContext<M> {
         }
     }
 }
+
 impl<M: RawMutex> FsContext<M> {
     pub fn new(root_dir: Location<M>) -> Self {
         Self {
@@ -60,6 +62,7 @@ impl<M: RawMutex> FsContext<M> {
     pub fn root_dir(&self) -> &Location<M> {
         &self.root_dir
     }
+
     pub fn current_dir(&self) -> &Location<M> {
         &self.current_dir
     }
@@ -110,7 +113,7 @@ impl<M: RawMutex> FsContext<M> {
             .try_resolve_symlink(loc, follow_count)
     }
 
-    fn resolve_components<'a>(
+    fn resolve_components(
         &self,
         components: Components,
         follow_count: &mut usize,
@@ -252,7 +255,8 @@ impl<M: RawMutex> FsContext<M> {
             .unlink(entry.name(), true)
     }
 
-    /// Renames a file or directory to a new name, replacing the original file if `to` already exists.
+    /// Renames a file or directory to a new name, replacing the original file
+    /// if `to` already exists.
     pub fn rename(&self, from: impl AsRef<Path>, to: impl AsRef<Path>) -> VfsResult<()> {
         let (src_dir, src_name) = self.resolve_parent(from.as_ref())?;
         let (dst_dir, dst_name) = self.resolve_parent(to.as_ref())?;
@@ -308,10 +312,12 @@ pub struct ReadDir<M> {
     offset: u64,
     ended: bool,
 }
+
 impl<M> ReadDir<M> {
     // TODO: tune this
     pub const BUF_SIZE: usize = 128;
 }
+
 impl<M: RawMutex> Iterator for ReadDir<M> {
     type Item = VfsResult<ReadDirEntry>;
 

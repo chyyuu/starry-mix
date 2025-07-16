@@ -70,13 +70,3 @@ impl<'a> SocketSetWrapper<'a> {
         debug!("socket {}: destroyed", handle);
     }
 }
-
-// /// Add multicast_addr to the loopback device.
-// pub fn add_membership(multicast_addr: IpAddress, _interface_addr: IpAddress)
-// { let timestamp = Instant::from_micros_const((wall_time_nanos() /
-// NANOS_PER_MICROS) as i64); let _ = LOOPBACK.lock().join_multicast_group(
-// LOOPBACK_DEV.lock().deref_mut(),
-// multicast_addr,
-// timestamp,
-// );
-// }

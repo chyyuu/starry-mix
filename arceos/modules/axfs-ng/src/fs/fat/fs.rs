@@ -1,6 +1,6 @@
+use alloc::sync::Arc;
 use core::marker::PhantomPinned;
 
-use alloc::sync::Arc;
 use axdriver::AxBlockDevice;
 use axfs_ng_vfs::{
     DirEntry, Filesystem, FilesystemOps, Reference, StatFs, VfsResult, path::MAX_NAME_LEN,
@@ -8,19 +8,20 @@ use axfs_ng_vfs::{
 use lock_api::{Mutex, MutexGuard, RawMutex};
 use slab::Slab;
 
-use crate::disk::SeekableDisk;
-
 use super::{dir::FatDirNode, ff, util::into_vfs_err};
+use crate::disk::SeekableDisk;
 
 pub struct FatFilesystemInner {
     pub inner: ff::FileSystem,
     inode_allocator: Slab<()>,
     _pinned: PhantomPinned,
 }
+
 impl FatFilesystemInner {
     pub(crate) fn alloc_inode(&mut self) -> u64 {
         self.inode_allocator.insert(()) as u64 + 1
     }
+
     pub(crate) fn release_inode(&mut self, ino: u64) {
         self.inode_allocator.remove(ino as usize - 1);
     }
@@ -60,6 +61,7 @@ impl<M: RawMutex + Send + Sync + 'static> FatFilesystem<M> {
         Filesystem::new(result)
     }
 }
+
 impl<M: RawMutex> FatFilesystem<M> {
     pub(crate) fn lock(&self) -> MutexGuard<M, FatFilesystemInner> {
         self.inner.lock()

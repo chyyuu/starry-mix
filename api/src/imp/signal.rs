@@ -2,7 +2,7 @@ use alloc::sync::Arc;
 use core::{mem, sync::atomic::Ordering};
 
 use axerrno::{LinuxError, LinuxResult};
-use axhal::arch::TrapFrame;
+use axhal::context::TrapFrame;
 use axprocess::{Pid, Thread};
 use axsignal::{SignalInfo, SignalSet, SignalStack, Signo};
 use axtask::current;
@@ -85,7 +85,7 @@ pub fn sys_rt_sigaction(
         actions[signo].to_ctype(oldact);
     }
     if let Some(act) = nullable!(act.get_as_ref())? {
-        actions[signo] = (*act).try_into()?;
+        actions[signo] = (*act).into();
     }
     Ok(0)
 }
@@ -105,32 +105,38 @@ fn make_siginfo(signo: u32, code: i32) -> LinuxResult<Option<SignalInfo>> {
 }
 
 pub fn sys_kill(pid: i32, signo: u32) -> LinuxResult<isize> {
-    let Some(sig) = make_siginfo(signo, SI_USER as _)? else {
-        // TODO: should also check permissions
-        return Ok(0);
-    };
+    debug!("sys_kill: pid = {}, signo = {}", pid, signo);
+    let sig = make_siginfo(signo, SI_USER as _)?;
 
     match pid {
         1.. => {
             let proc = get_process(pid as Pid)?;
-            send_signal_process(&proc, sig)?;
+            if let Some(sig) = sig {
+                send_signal_process(&proc, sig)?;
+            }
         }
         0 => {
             let pg = StarryTaskExt::of(&current()).thread.process().group();
-            send_signal_process_group(&pg, sig)?;
+            if let Some(sig) = sig {
+                send_signal_process_group(&pg, sig)?;
+            }
         }
         -1 => {
-            for proc in processes() {
-                if proc.is_init() {
-                    // init process
-                    continue;
+            if let Some(sig) = sig {
+                for proc in processes() {
+                    if proc.is_init() {
+                        // init process
+                        continue;
+                    }
+                    send_signal_process(&proc, sig.clone())?;
                 }
-                send_signal_process(&proc, sig.clone())?;
             }
         }
         ..-1 => {
             let pg = get_process_group((-pid) as Pid)?;
-            send_signal_process_group(&pg, sig)?;
+            if let Some(sig) = sig {
+                send_signal_process_group(&pg, sig)?;
+            }
         }
     }
     Ok(0)

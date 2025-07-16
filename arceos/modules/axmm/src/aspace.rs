@@ -4,19 +4,17 @@ use core::fmt;
 use axerrno::{LinuxError, LinuxResult, bail};
 use axhal::{
     mem::phys_to_virt,
-    paging::{MappingFlags, PageSize, PageTable},
+    paging::{MappingFlags, PageTable, PagingError},
+    trap::PageFaultFlags,
 };
-use memory_addr::{MemoryAddr, PhysAddr, VirtAddr, VirtAddrRange, is_aligned};
+use memory_addr::{
+    MemoryAddr, PAGE_SIZE_4K, PageIter4K, PhysAddr, VirtAddr, VirtAddrRange, is_aligned_4k,
+};
 use memory_set::{MemoryArea, MemorySet};
 
-#[cfg(feature = "cow")]
-use crate::backend::{alloc_frame, dealloc_frame};
-#[cfg(feature = "cow")]
-use crate::frameinfo::frame_table;
 use crate::{
-    backend::{Backend, BackendOps, SharedPages},
+    backend::{Backend, SharedPages},
     mapping_err_to_ax_err,
-    page_iter_wrapper::{PAGE_SIZE_4K, PageIterWrapper},
 };
 
 /// The virtual memory address space.
@@ -47,11 +45,6 @@ impl AddrSpace {
         &self.pt
     }
 
-    /// Returns the mutable reference to the inner page table.
-    pub const fn page_table_mut(&mut self) -> &mut PageTable {
-        &mut self.pt
-    }
-
     /// Returns the root physical address of the inner page table.
     pub const fn page_table_root(&self) -> PhysAddr {
         self.pt.root_paddr()
@@ -79,106 +72,40 @@ impl AddrSpace {
     /// user space.
     ///
     /// Returns an error if the two address spaces overlap.
-    #[cfg(feature = "copy-from")]
+    #[cfg(feature = "copy")]
     pub fn copy_mappings_from(&mut self, other: &AddrSpace) -> LinuxResult {
-        if self.va_range.overlaps(other.va_range) {
-            bail!(EINVAL, "address space overlap");
-        }
         self.pt.copy_from(&other.pt, other.base(), other.size());
         Ok(())
     }
 
-    /// The page table hardware can only map address ranges that are
-    /// page-aligned. During the memory region validation in AddrSpace,
-    /// the system enforces address alignment,
-    /// ensuring that all memory operations comply with page boundary
-    /// requirements.
-    fn validate_region(&self, start: VirtAddr, size: usize, align: PageSize) -> LinuxResult {
+    fn validate_region(&self, start: VirtAddr, size: usize) -> LinuxResult {
         if !self.contains_range(start, size) {
             bail!(EINVAL, "address out of range");
         }
-        if !start.is_aligned(align) || !is_aligned(size, align.into()) {
+        if !start.is_aligned_4k() || !is_aligned_4k(size) {
             bail!(EINVAL, "address is not aligned");
         }
         Ok(())
     }
 
-    /// Searches for a contiguous free region in the virtual address space
+    /// Finds a free area that can accommodate the given size.
     ///
-    /// This function searches for available virtual address space within a
-    /// specified address range, based on the current memory region layout,
-    /// that satisfies the size and alignment requirements.
+    /// The search starts from the given hint address, and the area should be
+    /// within the given limit range.
     ///
-    /// # Parameters
-    /// - `hint`: Suggested starting address for the search (may be adjusted due
-    ///   to alignment or overlapping regions)
-    /// - `size`: Size of the contiguous address space to allocate (in bytes)
-    /// - `limit`: Boundary of the allowed address range (inclusive of start and
-    ///   end addresses)
-    /// - `align`: Address alignment requirement (e.g., page alignment like
-    ///   4KB/2MB)
-    ///
-    /// # Return Value
-    /// - `Some(VirtAddr)`: A starting virtual address that meets all
-    ///   requirements was found
-    /// - `None`: No sufficient space was found within the specified range
-    ///
-    /// # Implementation Logic
-    /// 1. Initialize `last_end` to the maximum aligned value between the hint
-    ///    and the start of the limit range
-    /// 2. First pass: handle regions before the hint to determine the initial
-    ///    search position
-    /// 3. Second pass: check gaps between regions:
-    ///    - Skip overlapping and already occupied regions
-    ///    - Check whether the gap between regions satisfies the `size +
-    ///      alignment` requirement
-    /// 4. Finally, verify that the found address is within the specified
-    ///    `limit` range
-    ///
-    /// # Notes
-    /// - Alignment is strictly enforced on candidate addresses (ensured via
-    ///   `align_up`)
-    /// - The region must be fully contained within the `limit` range (`end <=
-    ///   limit.end`)
-    /// - The search may ignore the `hint` if a better space is found in later
-    ///   regions
+    /// Returns the start address of the free area. Returns None if no such area
+    /// is found.
     pub fn find_free_area(
         &self,
         hint: VirtAddr,
         size: usize,
         limit: VirtAddrRange,
-        align: PageSize,
     ) -> Option<VirtAddr> {
-        let mut last_end = hint.max(limit.start).align_up(align);
-        for area in self.areas.iter() {
-            if area.end() <= last_end {
-                last_end = last_end.max(area.end().align_up(align));
-            } else {
-                break;
-            }
-        }
-        for area in self.areas.iter() {
-            let area_start = area.start();
-            if area_start < last_end {
-                continue;
-            }
-            if last_end
-                .checked_add(size)
-                .is_some_and(|end| end <= area_start)
-            {
-                return Some(last_end);
-            }
-            last_end = area.end().align_up(align);
-        }
+        self.areas.find_free_area(hint, size, limit, PAGE_SIZE_4K)
+    }
 
-        if last_end
-            .checked_add(size)
-            .is_some_and(|end| end <= limit.end)
-        {
-            Some(last_end)
-        } else {
-            None
-        }
+    pub fn find_area(&self, vaddr: VirtAddr) -> Option<&MemoryArea<Backend>> {
+        self.areas.find(vaddr)
     }
 
     /// Add a new linear mapping.
@@ -195,11 +122,10 @@ impl AddrSpace {
         start_paddr: PhysAddr,
         size: usize,
         flags: MappingFlags,
-        align: PageSize,
     ) -> LinuxResult {
-        self.validate_region(start_vaddr, size, align)?;
+        self.validate_region(start_vaddr, size)?;
 
-        if !start_paddr.is_aligned(align) {
+        if !start_paddr.is_aligned_4k() {
             bail!(EINVAL, "address is not aligned");
         }
 
@@ -225,11 +151,10 @@ impl AddrSpace {
         size: usize,
         flags: MappingFlags,
         populate: bool,
-        align: PageSize,
     ) -> LinuxResult {
-        self.validate_region(start, size, align)?;
+        self.validate_region(start, size)?;
 
-        let area = MemoryArea::new(start, size, flags, Backend::new_alloc(populate, align));
+        let area = MemoryArea::new(start, size, flags, Backend::new_alloc(populate));
         self.areas
             .map(area, &mut self.pt, false)
             .map_err(mapping_err_to_ax_err)?;
@@ -249,88 +174,47 @@ impl AddrSpace {
         start: VirtAddr,
         size: usize,
         flags: MappingFlags,
-        source: Option<Arc<SharedPages>>,
-        align: PageSize,
+        pages: Option<Arc<SharedPages>>,
     ) -> LinuxResult<Arc<SharedPages>> {
-        self.validate_region(start, size, align)?;
+        self.validate_region(start, size)?;
 
-        let area = MemoryArea::new(
-            start,
-            size,
-            flags,
-            Backend::new_shared(start, size, source, align)?,
-        );
-        let result = match area.backend() {
-            Backend::Shared(backend) => backend.pages().clone(),
-            _ => unreachable!(),
-        };
+        let pages = pages
+            .or_else(|| SharedPages::new(size / PAGE_SIZE_4K))
+            .ok_or(LinuxError::ENOMEM)?;
+
+        let area = MemoryArea::new(start, size, flags, Backend::new_shared(pages.clone()));
         self.areas
             .map(area, &mut self.pt, false)
             .map_err(mapping_err_to_ax_err)?;
-
-        Ok(result)
+        Ok(pages)
     }
 
-    /// Ensures that the specified virtual memory region is fully mapped.
-    ///
-    /// This function walks through the given virtual address range and attempts
-    /// to ensure that every page is mapped. If a page is not mapped and the
-    /// corresponding area allows on-demand population (`populate ==
-    /// false`), it will trigger a page fault to map it. If `access_flags`
-    /// contains `WRITE`, it will handle copy-on-write (COW) logic for already
-    /// mapped pages that may require COW due to write intentions.
-    ///
-    /// # Parameters
-    ///
-    /// - `start`: The starting virtual address of the region to map, which must
-    ///   be page-aligned.
-    /// - `size`: The size (in bytes) of the region, which must also be
-    ///   page-aligned.
-    /// - `access_flags` indicates the access type
-    ///
-    /// # Returns
-    ///
-    /// Returns `Ok(())` if the entire region is successfully mapped, or an
-    /// appropriate `AxError` variant (`NoMemory`, `BadAddress`) on failure.
-    ///
-    /// # Errors
-    ///
-    /// - `AxError::NoMemory`: Failed to allocate.
-    /// - `AxError::BadAddress`: An invalid mapping state was detected.
-    pub fn populate_area(
-        &mut self,
-        mut start: VirtAddr,
-        size: usize,
-        _access_flags: MappingFlags,
-    ) -> LinuxResult {
-        self.validate_region(start, size, PageSize::Size4K)?;
+    /// Populates the area with physical frames, returning false if the area
+    /// contains unmapped area.
+    pub fn populate_area(&mut self, mut start: VirtAddr, size: usize) -> LinuxResult {
+        self.validate_region(start, size)?;
         let end = start + size;
 
-        for area in self.areas.iter() {
-            if start >= area.end() {
-                continue;
-            }
-
-            if start < area.start() {
-                // the area is not fully mapped
-                return Err(LinuxError::EFAULT);
-            }
-
-            let backend = area.backend();
-            backend.populate(
-                VirtAddrRange::new(start, end.min(area.end())),
+        while let Some(area) = self.areas.find(start) {
+            area.backend().populate_safe(
+                start,
+                area.size().min(end - start),
                 area.flags(),
                 &mut self.pt,
             )?;
             start = area.end();
-            assert!(start.is_aligned(PageSize::Size4K));
+            assert!(start.is_aligned_4k());
             if start >= end {
-                return Ok(());
+                break;
             }
         }
 
-        // start < end: the area is not fully mapped
-        Err(LinuxError::EFAULT)
+        if start < end {
+            // If the area is not fully mapped, we return ENOMEM.
+            bail!(ENOMEM);
+        }
+
+        Ok(())
     }
 
     /// Removes mappings within the specified virtual address range.
@@ -338,23 +222,7 @@ impl AddrSpace {
     /// Returns an error if the address range is out of the address space or not
     /// aligned.
     pub fn unmap(&mut self, start: VirtAddr, size: usize) -> LinuxResult {
-        self.validate_region(start, size, PageSize::Size4K)?;
-
-        let end = start + size;
-        for area in self
-            .areas
-            .iter()
-            .skip_while(move |a| a.end() <= start)
-            .take_while(move |a| a.start() < end)
-        {
-            let area_align = area.backend().align();
-
-            let unmap_start = start.max(area.start());
-            let unmap_size = end.min(area.end()) - unmap_start;
-            if !unmap_start.is_aligned(area_align) || !is_aligned(unmap_size, area_align.into()) {
-                bail!(EINVAL, "address is not aligned");
-            }
-        }
+        self.validate_region(start, size)?;
 
         self.areas
             .unmap(start, size, &mut self.pt)
@@ -362,69 +230,32 @@ impl AddrSpace {
         Ok(())
     }
 
-    /// To remove user area mappings from address space.
-    pub fn unmap_user_areas(&mut self) -> LinuxResult {
-        self.areas.clear(&mut self.pt).unwrap();
-        Ok(())
-    }
-
     /// To process data in this area with the given function.
     ///
     /// Now it supports reading and writing data in the given interval.
-    ///
-    /// # Arguments
-    /// - `start`: The start virtual address to process.
-    /// - `size`: The size of the data to process.
-    /// - `f`: The function to process the data, whose arguments are the start
-    ///   virtual address, the offset and the size of the data.
-    ///
-    /// # Notes
-    ///   The caller must ensure that the permission of the operation is
-    /// allowed.
-    fn process_area_data<F>(
-        &self,
-        start: VirtAddr,
-        size: usize,
-        align: PageSize,
-        f: F,
-    ) -> LinuxResult
+    fn process_area_data<F>(&self, start: VirtAddr, size: usize, mut f: F) -> LinuxResult
     where
         F: FnMut(VirtAddr, usize, usize),
     {
-        Self::process_area_data_with_page_table(&self.pt, &self.va_range, start, size, align, f)
-    }
-
-    fn process_area_data_with_page_table<F>(
-        pt: &PageTable,
-        va_range: &VirtAddrRange,
-        start: VirtAddr,
-        size: usize,
-        align: PageSize,
-        mut f: F,
-    ) -> LinuxResult
-    where
-        F: FnMut(VirtAddr, usize, usize),
-    {
-        if !va_range.contains_range(VirtAddrRange::from_start_size(start, size)) {
+        if !self.contains_range(start, size) {
             bail!(EINVAL, "address out of range");
         }
         let mut cnt = 0;
         // If start is aligned to 4K, start_align_down will be equal to start_align_up.
-        let end_align_up = (start + size).align_up(align);
-        let start_addr = start.align_down(align);
-        for vaddr in PageIterWrapper::new(start_addr, end_align_up, align)
+        let end_align_up = (start + size).align_up_4k();
+        for vaddr in PageIter4K::new(start.align_down_4k(), end_align_up)
             .expect("Failed to create page iterator")
         {
-            let (mut paddr, ..) = pt.query(vaddr).map_err(|_| LinuxError::EFAULT)?;
+            let (mut paddr, ..) = self.pt.query(vaddr).map_err(|_| LinuxError::EFAULT)?;
 
             let mut copy_size = (size - cnt).min(PAGE_SIZE_4K);
 
             if copy_size == 0 {
                 break;
             }
-            if vaddr == start.align_down(align) && start.align_offset(align) != 0 {
-                let align_offset = start.align_offset(align);
-                copy_size = copy_size.min(align as usize - align_offset);
+            if vaddr == start.align_down_4k() && start.align_offset_4k() != 0 {
+                let align_offset = start.align_offset_4k();
+                copy_size = copy_size.min(PAGE_SIZE_4K - align_offset);
                 paddr += align_offset;
             }
             f(phys_to_virt(paddr), cnt, copy_size);
@@ -439,8 +270,8 @@ impl AddrSpace {
     ///
     /// * `start` - The start virtual address to read.
     /// * `buf` - The buffer to store the data.
-    pub fn read(&self, start: VirtAddr, align: PageSize, buf: &mut [u8]) -> LinuxResult {
-        self.process_area_data(start, buf.len(), align, |src, offset, read_size| unsafe {
+    pub fn read(&self, start: VirtAddr, buf: &mut [u8]) -> LinuxResult {
+        self.process_area_data(start, buf.len(), |src, offset, read_size| unsafe {
             core::ptr::copy_nonoverlapping(src.as_ptr(), buf.as_mut_ptr().add(offset), read_size);
         })
     }
@@ -451,8 +282,8 @@ impl AddrSpace {
     ///
     /// * `start_vaddr` - The start virtual address to write.
     /// * `buf` - The buffer to write to the address space.
-    pub fn write(&self, start: VirtAddr, align: PageSize, buf: &[u8]) -> LinuxResult {
-        self.process_area_data(start, buf.len(), align, |dst, offset, write_size| unsafe {
+    pub fn write(&self, start: VirtAddr, buf: &[u8]) -> LinuxResult {
+        self.process_area_data(start, buf.len(), |dst, offset, write_size| unsafe {
             core::ptr::copy_nonoverlapping(buf.as_ptr().add(offset), dst.as_mut_ptr(), write_size);
         })
     }
@@ -462,7 +293,7 @@ impl AddrSpace {
     /// Returns an error if the address range is out of the address space or not
     /// aligned.
     pub fn protect(&mut self, start: VirtAddr, size: usize, flags: MappingFlags) -> LinuxResult {
-        self.validate_region(start, size, PageSize::Size4K)?;
+        self.validate_region(start, size)?;
 
         self.areas
             .protect(start, size, |_| Some(flags), &mut self.pt)
@@ -480,11 +311,15 @@ impl AddrSpace {
     ///
     /// Returns `true` if the memory region given by `range` is all mapped and
     /// has proper permission flags (i.e. containing `access_flags`).
-    pub fn check_region_access(
+    pub fn can_access_range(
         &self,
-        mut range: VirtAddrRange,
+        start: VirtAddr,
+        size: usize,
         access_flags: MappingFlags,
     ) -> bool {
+        let Some(mut range) = VirtAddrRange::try_from_start_size(start, size) else {
+            return false;
+        };
         for area in self.areas.iter() {
             if area.end() <= range.start {
                 continue;
@@ -513,42 +348,23 @@ impl AddrSpace {
     ///
     /// Returns `true` if the page fault is handled successfully (not a real
     /// fault).
-    pub fn handle_page_fault(&mut self, vaddr: VirtAddr, access_flags: MappingFlags) -> bool {
+    pub fn handle_page_fault(&mut self, vaddr: VirtAddr, access_flags: PageFaultFlags) -> bool {
         if !self.va_range.contains(vaddr) {
             return false;
         }
         if let Some(area) = self.areas.find(vaddr) {
-            let orig_flags = area.flags();
-            if orig_flags.contains(access_flags) {
-                // Two cases enter the branch:
-                // - shared pages (If there is a shared page in the vma)
-                // - cow
-                #[cfg(feature = "cow")]
-                if access_flags.contains(MappingFlags::WRITE)
-                    && let Ok((paddr, _, page_size)) = self.pt.query(vaddr)
-                {
-                    // 1. page fault caused by write
-                    // 2. pte exists
-                    // 3. Not shared memory
-                    return Self::handle_cow_fault(
-                        vaddr,
-                        paddr,
-                        orig_flags,
-                        page_size,
-                        &mut self.pt,
-                    );
-                }
-
-                match area
+            let flags = area.flags();
+            if flags.contains(access_flags) {
+                return area
                     .backend()
-                    .handle_page_fault(vaddr, orig_flags, &mut self.pt)
-                {
-                    Ok(_) => return true,
-                    Err(err) => {
-                        warn!("Failed to handle page fault at {vaddr:?}: {err}");
-                        return false;
-                    }
-                }
+                    .populate_strict(vaddr.align_down_4k(), PAGE_SIZE_4K, flags, &mut self.pt)
+                    .inspect_err(|e| {
+                        info!(
+                            "Failed to handle page fault at {:#x} ({:?}): {:?}",
+                            vaddr, access_flags, e
+                        );
+                    })
+                    .is_ok();
             }
         }
         false
@@ -559,118 +375,48 @@ impl AddrSpace {
     /// This method creates a new empty address space with the same base and
     /// size, then iterates over all memory areas in the original address
     /// space to copy or share their mappings into the new one.
-    ///
-    /// ### Behavior with `cow` Feature Enabled
-    /// - For memory areas backed by [`Backend::Alloc`], the `populate` flag is
-    ///   forced to `false` to avoid preemptive physical allocation in the new
-    ///   space.
-    /// - All writable mappings have their `WRITE` flag removed, enforcing
-    ///   Copy-On-Write (COW) semantics.
-    /// - Shared pages increase their reference count via
-    ///   `frame_table().inc_ref()`, and both the original and the cloned page
-    ///   tables are updated:
-    ///   - The original page's protection flags are modified to remove write
-    ///     access.
-    ///   - The new address space maps the same physical page with the new
-    ///     flags.
-    ///
-    /// ### Behavior without `cow` Feature
-    /// - Each mapped page in the original address space is copied into the
-    ///   corresponding address in the new address space.
-    /// - If the target address in the new space is not mapped, a page fault
-    ///   will be handled, and memory is allocated before copying.
-    /// - The actual copying is done using [`core::ptr::copy_nonoverlapping`] at
-    ///   the physical address level.
     pub fn try_clone(&mut self) -> LinuxResult<Self> {
         let mut new_aspace = Self::new_empty(self.base(), self.size())?;
 
         for area in self.areas.iter() {
-            let backend = match area.backend() {
-                #[cfg(feature = "cow")]
-                Backend::Alloc { populate: _, align } => {
-                    // Forcing `populate = false` is to prevent the subsequent
-                    // `new_aspace.areas.map` from mapping page table entries
-                    // for the virtual addresses.
-                    Backend::new_alloc(false, *align)
-                }
-                other => other.clone(),
-            };
-
-            // Remap the memory area in the new address space.
-            let new_area = MemoryArea::new(area.start(), area.size(), area.flags(), backend);
+            let backend = area.backend();
+            let new_area =
+                MemoryArea::new(area.start(), area.size(), area.flags(), backend.clone());
             new_aspace
                 .areas
                 .map(new_area, &mut new_aspace.pt, false)
                 .map_err(mapping_err_to_ax_err)?;
 
-            area.backend().clone_data(
-                area.va_range(),
-                area.flags(),
-                &self.pt,
-                &mut new_aspace.pt,
-            )?;
+            if !backend.needs_copying() {
+                continue;
+            }
+
+            for vaddr in PageIter4K::new(area.start(), area.end()).unwrap() {
+                let paddr = match self.pt.query(vaddr) {
+                    Ok((paddr, ..)) => paddr,
+                    // If the page is not mapped, skip it.
+                    Err(PagingError::NotMapped) => continue,
+                    Err(_) => return Err(LinuxError::EFAULT),
+                };
+                area.backend().populate_safe(
+                    vaddr,
+                    PAGE_SIZE_4K,
+                    area.flags(),
+                    &mut new_aspace.pt,
+                )?;
+                let (new_paddr, ..) = new_aspace.pt.query(vaddr).map_err(|_| LinuxError::EFAULT)?;
+
+                unsafe {
+                    core::ptr::copy_nonoverlapping(
+                        phys_to_virt(paddr).as_ptr(),
+                        phys_to_virt(new_paddr).as_mut_ptr(),
+                        PAGE_SIZE_4K,
+                    )
+                };
+            }
         }
+
         Ok(new_aspace)
-    }
-
-    /// Handles a Copy-On-Write (COW) page fault.
-    ///
-    /// # Arguments
-    /// - `vaddr`: The virtual address that triggered the fault.
-    /// - `paddr`: The physical address that triggered the fault.
-    /// - `flags`: vma flags.
-    /// - `align`: Alignment requirement for the allocated memory, must be a
-    ///   multiple of 4KiB.
-    /// - `pt`: A mutable reference to the page table that should be updated.
-    ///
-    /// # Returns
-    /// - `true` if the page fault was handled successfully.
-    /// - `false` if the fault handling failed (e.g., allocation failed or
-    ///   invalid ref count).
-    #[cfg(feature = "cow")]
-    fn handle_cow_fault(
-        vaddr: VirtAddr,
-        paddr: PhysAddr,
-        flags: MappingFlags,
-        align: PageSize,
-        pt: &mut PageTable,
-    ) -> bool {
-        assert!(flags.contains(MappingFlags::WRITE));
-
-        let paddr = paddr.align_down(align);
-
-        match frame_table().ref_count(paddr) {
-            0 => unreachable!(),
-            // There is only one AddrSpace reference to the page,
-            // so there is no need to copy it.
-            1 => pt.protect(vaddr, flags).map(|(_, tlb)| tlb.flush()).is_ok(),
-            // Allocates the new page and copies the contents of the original page,
-            // remapping the virtual address to the physical address of the new page.
-            2.. => match alloc_frame(false, align) {
-                Some(new_frame) => {
-                    unsafe {
-                        core::ptr::copy_nonoverlapping(
-                            phys_to_virt(paddr).as_ptr(),
-                            phys_to_virt(new_frame).as_mut_ptr(),
-                            align.into(),
-                        )
-                    };
-
-                    dealloc_frame(paddr, align);
-
-                    pt.remap(vaddr, new_frame, flags)
-                        .map(|(_, tlb)| {
-                            tlb.flush();
-                        })
-                        .is_ok()
-                }
-                None => false,
-            },
-        }
-    }
-
-    pub fn find_area(&self, vaddr: VirtAddr) -> Option<&MemoryArea<Backend>> {
-        self.areas.find(vaddr)
     }
 }
 

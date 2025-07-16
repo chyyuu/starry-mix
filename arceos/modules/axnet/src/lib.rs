@@ -19,7 +19,6 @@
 extern crate log;
 extern crate alloc;
 
-mod addr;
 mod consts;
 mod device;
 mod general;

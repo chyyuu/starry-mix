@@ -1,6 +1,6 @@
+use alloc::string::String;
 use core::time::Duration;
 
-use alloc::string::String;
 use axfs_ng_vfs::{DeviceId, Metadata, MetadataUpdate, NodePermission, NodeType, VfsError};
 use chrono::{DateTime, Datelike, NaiveDate, TimeZone, Timelike, Utc};
 
@@ -8,6 +8,7 @@ use super::{ff, fs::FatFilesystemInner};
 
 #[derive(Clone)]
 pub struct CaseInsensitiveString(pub String);
+
 impl PartialEq for CaseInsensitiveString {
     fn eq(&self, other: &Self) -> bool {
         self.0
@@ -16,12 +17,15 @@ impl PartialEq for CaseInsensitiveString {
             .eq(other.0.bytes().map(|c| c.to_ascii_lowercase()))
     }
 }
+
 impl Eq for CaseInsensitiveString {}
+
 impl PartialOrd for CaseInsensitiveString {
     fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
         Some(self.cmp(other))
     }
 }
+
 impl Ord for CaseInsensitiveString {
     fn cmp(&self, other: &Self) -> core::cmp::Ordering {
         self.0
@@ -110,6 +114,7 @@ pub fn update_file_metadata(file: &mut ff::File, update: MetadataUpdate) {
 }
 
 pub fn into_vfs_err<E>(err: fatfs::Error<E>) -> VfsError {
+
     use fatfs::Error::*;
     match err {
         AlreadyExists => VfsError::EEXIST,

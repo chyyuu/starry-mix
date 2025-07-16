@@ -6,13 +6,23 @@ git = "https://github.com/Starry-Mix-THU/allocator.git"
 rev = "d5feebd"
 replace-with = "vendored-sources"
 
+[source."git+https://github.com/Starry-Mix-THU/axbacktrace.git?rev=05cef40"]
+git = "https://github.com/Starry-Mix-THU/axbacktrace.git"
+rev = "05cef40"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=1bffa97"]
+git = "https://github.com/Starry-Mix-THU/axcpu.git"
+rev = "1bffa97"
+replace-with = "vendored-sources"
+
 [source."git+https://github.com/Starry-Mix-THU/axerrno.git?rev=f5d8f86"]
 git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs?rev=bb1710c"]
-git = "https://github.com/Starry-Mix-THU/axfs-ng-vfs"
+[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=bb1710c"]
+git = "https://github.com/Starry-Mix-THU/axfs-ng-vfs.git"
 rev = "bb1710c"
 replace-with = "vendored-sources"
 
@@ -26,24 +36,24 @@ git = "https://github.com/Starry-Mix-THU/axprocess.git"
 rev = "1666809"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axsignal.git?rev=5092211"]
+[source."git+https://github.com/Starry-Mix-THU/axsignal.git?rev=6cacfb9"]
 git = "https://github.com/Starry-Mix-THU/axsignal.git"
-rev = "5092211"
+rev = "6cacfb9"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=3b99715"]
+[source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=5e2160b"]
 git = "https://github.com/Starry-Mix-THU/kernel_elf_parser.git"
-rev = "3b99715"
+rev = "5e2160b"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/lwext4_rust?rev=9d40ad9"]
+[source."git+https://github.com/Starry-Mix-THU/lwext4_rust?rev=f08d61e"]
 git = "https://github.com/Starry-Mix-THU/lwext4_rust"
-rev = "9d40ad9"
+rev = "f08d61e"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=55683f9"]
+[source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=438e930"]
 git = "https://github.com/Starry-Mix-THU/page_table_multiarch.git"
-rev = "55683f9"
+rev = "438e930"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/rust-fatfs?rev=2685439"]
@@ -51,14 +61,14 @@ git = "https://github.com/Starry-Mix-THU/rust-fatfs"
 rev = "2685439"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/scheduler?rev=3bc2f73"]
-git = "https://github.com/Starry-Mix-THU/scheduler"
+[source."git+https://github.com/Starry-Mix-THU/scheduler.git?rev=3bc2f73"]
+git = "https://github.com/Starry-Mix-THU/scheduler.git"
 rev = "3bc2f73"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/smoltcp.git?rev=20fe64b"]
+[source."git+https://github.com/Starry-Mix-THU/smoltcp.git?rev=7401a54"]
 git = "https://github.com/Starry-Mix-THU/smoltcp.git"
-rev = "20fe64b"
+rev = "7401a54"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/arceos-org/axdriver_crates.git?tag=v0.1.2"]

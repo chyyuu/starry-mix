@@ -1,16 +1,18 @@
-use alloc::sync::Arc;
-use alloc::vec;
-use alloc::{boxed::Box, collections::VecDeque};
+use alloc::{boxed::Box, collections::VecDeque, sync::Arc, vec};
 use core::ops::DerefMut;
 
 use axerrno::{LinuxError, LinuxResult};
 use axsync::Mutex;
-use smoltcp::iface::{SocketHandle, SocketSet};
-use smoltcp::socket::tcp::{self, SocketBuffer, State};
-use smoltcp::wire::{IpAddress, IpEndpoint, IpListenEndpoint};
+use smoltcp::{
+    iface::{SocketHandle, SocketSet},
+    socket::tcp::{self, SocketBuffer, State},
+    wire::{IpAddress, IpEndpoint, IpListenEndpoint},
+};
 
-use crate::SOCKET_SET;
-use crate::consts::{LISTEN_QUEUE_SIZE, TCP_RX_BUF_LEN, TCP_TX_BUF_LEN};
+use crate::{
+    SOCKET_SET,
+    consts::{LISTEN_QUEUE_SIZE, TCP_RX_BUF_LEN, TCP_TX_BUF_LEN},
+};
 
 const PORT_NUM: usize = 65536;
 
@@ -107,7 +109,7 @@ impl ListenTable {
         let idx = syn_queue
             .iter()
             .enumerate()
-            .find_map(|(idx, &handle)| is_connected(handle).then(|| idx))
+            .find_map(|(idx, &handle)| is_connected(handle).then_some(idx))
             .ok_or(LinuxError::EAGAIN)?; // wait for connection
         if idx > 0 {
             warn!(

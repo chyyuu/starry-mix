@@ -1,102 +1,48 @@
 //! Memory mapping backends.
-
-use core::ops::Deref;
-
-use ::alloc::vec::Vec;
+use ::alloc::sync::Arc;
+use axalloc::{UsageKind, global_allocator};
 use axerrno::{LinuxError, LinuxResult};
-use axhal::paging::{MappingFlags, PageSize, PageTable};
-use enum_dispatch::enum_dispatch;
-use memory_addr::{PhysAddr, VirtAddr, VirtAddrRange};
+use axhal::{
+    mem::{phys_to_virt, virt_to_phys},
+    paging::{MappingFlags, PageTable, PagingError, PagingResult},
+};
+use memory_addr::{PAGE_SIZE_4K, PhysAddr, VirtAddr};
 use memory_set::MappingBackend;
 
 mod alloc;
 mod linear;
 mod shared;
 
-#[allow(unused_imports)]
-pub(crate) use alloc::{alloc_frame, dealloc_frame};
+pub use shared::SharedPages;
 
-use crate::{
-    backend::{alloc::AllocBackend, linear::LinearBackend, shared::SharedBackend},
-    page_iter_wrapper::PageIterWrapper,
-};
-
-pub struct SharedPages {
-    pub phys_pages: Vec<PhysAddr>,
-    pub align: PageSize,
+fn alloc_frame(zeroed: bool) -> Option<PhysAddr> {
+    let vaddr = VirtAddr::from(
+        global_allocator()
+            .alloc_pages(1, PAGE_SIZE_4K, UsageKind::UserMem)
+            .ok()?,
+    );
+    if zeroed {
+        unsafe { core::ptr::write_bytes(vaddr.as_mut_ptr(), 0, PAGE_SIZE_4K) };
+    }
+    let paddr = virt_to_phys(vaddr);
+    Some(paddr)
 }
 
-impl Deref for SharedPages {
-    type Target = [PhysAddr];
-
-    fn deref(&self) -> &Self::Target {
-        &self.phys_pages
-    }
+fn dealloc_frame(frame: PhysAddr) {
+    let vaddr = phys_to_virt(frame);
+    global_allocator().dealloc_pages(vaddr.as_usize(), 1, UsageKind::UserMem);
 }
 
-impl Drop for SharedPages {
-    fn drop(&mut self) {
-        for frame in &self.phys_pages {
-            alloc::dealloc_frame(*frame, self.align);
-        }
-    }
-}
-
-fn pages_in(range: VirtAddrRange, align: PageSize) -> LinuxResult<PageIterWrapper> {
-    PageIterWrapper::new(range.start, range.end, align).ok_or(LinuxError::EINVAL)
-}
-
-#[enum_dispatch]
-pub trait BackendOps {
-    /// Returns the alignment of the backend.
-    fn align(&self) -> PageSize;
-
-    /// Map a memory region.
-    fn map(&self, range: VirtAddrRange, flags: MappingFlags, pt: &mut PageTable)
-    -> LinuxResult<()>;
-
-    /// Unmap a memory region.
-    fn unmap(&self, range: VirtAddrRange, pt: &mut PageTable) -> LinuxResult<()>;
-
-    /// Populate a memory region.
-    fn populate(
-        &self,
-        _range: VirtAddrRange,
-        _flags: MappingFlags,
-        _pt: &mut PageTable,
-    ) -> LinuxResult<()> {
-        Ok(())
-    }
-
-    /// Clone data (if necessay) into the new address space.
-    fn clone_data(
-        &self,
-        _range: VirtAddrRange,
-        _flags: MappingFlags,
-        _old_pt: &PageTable,
-        _new_pt: &mut PageTable,
-    ) -> LinuxResult<()> {
-        Ok(())
-    }
-
-    /// Handle page faults for the backend.
-    fn handle_page_fault(
-        &self,
-        _vaddr: VirtAddr,
-        _flags: MappingFlags,
-        _pt: &mut PageTable,
-    ) -> LinuxResult<bool> {
-        Ok(false)
-    }
-}
-
-/// Memory mapping backend.
-#[derive(Clone, Debug)]
-#[enum_dispatch(BackendOps)]
+/// A unified enum type for different memory mapping backends.
+#[derive(Clone)]
 pub enum Backend {
-    Linear(LinearBackend),
-    Alloc(AllocBackend),
-    Shared(SharedBackend),
+    /// Linear mappings. The target physical frames are contiguous and their
+    /// addresses should be known when creating the mapping.
+    Linear(linear::Linear),
+    /// Lazy mappings. The target physical frames are obtained from the global
+    /// allocator.
+    Alloc(alloc::Alloc),
+    Shared(shared::Shared),
 }
 
 impl MappingBackend for Backend {
@@ -105,23 +51,21 @@ impl MappingBackend for Backend {
     type PageTable = PageTable;
 
     fn map(&self, start: VirtAddr, size: usize, flags: MappingFlags, pt: &mut PageTable) -> bool {
-        let range = VirtAddrRange::from_start_size(start, size);
-        if let Err(err) = BackendOps::map(self, range, flags, pt) {
-            warn!("Failed to map area: {:?}", err);
-            false
-        } else {
-            true
+        match self {
+            Self::Linear(linear) => linear.map(start, size, flags, pt),
+            Self::Alloc(alloc) => alloc.map(start, size, flags, pt),
+            Self::Shared(shared) => shared.map(start, flags, pt),
         }
+        .is_ok()
     }
 
     fn unmap(&self, start: VirtAddr, size: usize, pt: &mut PageTable) -> bool {
-        let range = VirtAddrRange::from_start_size(start, size);
-        if let Err(err) = BackendOps::unmap(self, range, pt) {
-            warn!("Failed to unmap area: {:?}", err);
-            false
-        } else {
-            true
+        match self {
+            Self::Linear(linear) => linear.unmap(start, size, pt),
+            Self::Alloc(alloc) => alloc.unmap(start, size, pt),
+            Self::Shared(shared) => shared.unmap(start, pt),
         }
+        .is_ok()
     }
 
     fn protect(
@@ -129,11 +73,60 @@ impl MappingBackend for Backend {
         start: Self::Addr,
         size: usize,
         new_flags: Self::Flags,
-        page_table: &mut Self::PageTable,
+        pt: &mut Self::PageTable,
     ) -> bool {
-        page_table
-            .protect_region(start, size, new_flags, true, true)
-            .map(|tlb| tlb.ignore())
-            .is_ok()
+        pt.protect_region(start, size, new_flags).is_ok()
+    }
+}
+
+impl Backend {
+    pub(crate) fn new_linear(offset: usize) -> Self {
+        Self::Linear(linear::Linear::new(offset))
+    }
+
+    pub(crate) fn new_alloc(populate: bool) -> Self {
+        Self::Alloc(alloc::Alloc::new(populate))
+    }
+
+    pub(crate) fn new_shared(pages: Arc<SharedPages>) -> Self {
+        Self::Shared(shared::Shared { pages })
+    }
+
+    pub(crate) fn populate_strict(
+        &self,
+        start: VirtAddr,
+        size: usize,
+        flags: MappingFlags,
+        pt: &mut PageTable,
+    ) -> PagingResult {
+        match self {
+            Self::Linear(_) | Self::Shared(_) => Err(PagingError::AlreadyMapped),
+            Self::Alloc(alloc) => alloc.populate(start, size, flags, pt),
+        }
+    }
+
+    pub(crate) fn populate_safe(
+        &self,
+        start: VirtAddr,
+        size: usize,
+        flags: MappingFlags,
+        pt: &mut PageTable,
+    ) -> LinuxResult {
+        match self.populate_strict(start, size, flags, pt) {
+            Ok(()) | Err(PagingError::AlreadyMapped) => Ok(()),
+            Err(PagingError::NoMemory) => Err(LinuxError::ENOMEM),
+            Err(_) => Err(LinuxError::EFAULT),
+        }
+    }
+
+    pub(crate) fn needs_copying(&self) -> bool {
+        matches!(self, Self::Alloc(_))
+    }
+
+    pub fn pages(&self) -> Option<Arc<SharedPages>> {
+        match self {
+            Self::Shared(shared) => Some(shared.pages.clone()),
+            _ => None,
+        }
     }
 }

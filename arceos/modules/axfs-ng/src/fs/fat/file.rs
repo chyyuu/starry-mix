@@ -1,6 +1,6 @@
+use alloc::{sync::Arc, vec};
 use core::{any::Any, mem, ops::Deref};
 
-use alloc::{sync::Arc, vec};
 use axfs_ng_vfs::{
     FileNode, FileNodeOps, FilesystemOps, Metadata, MetadataUpdate, NodeOps, NodeType, VfsError,
     VfsResult,
@@ -19,18 +19,20 @@ pub struct FatFileNode<M: RawMutex + 'static> {
     inner: FsRef<ff::File<'static>>,
     inode: u64,
 }
+
 impl<M: RawMutex + Send + Sync + 'static> FatFileNode<M> {
     pub fn new(fs: Arc<FatFilesystem<M>>, file: ff::File, inode: u64) -> FileNode<M> {
         FileNode::new(Arc::new(Self {
             fs,
             // SAFETY: FsRef guarantees correct lifetime
-            inner: FsRef::new(unsafe { mem::transmute(file) }),
+            inner: FsRef::new(unsafe { mem::transmute::<ff::File, ff::File>(file) }),
             inode,
         }))
     }
 }
 
 unsafe impl<M: RawMutex + 'static> Send for FatFileNode<M> {}
+
 unsafe impl<M: RawMutex + 'static> Sync for FatFileNode<M> {}
 
 impl<M: RawMutex + Send + Sync + 'static> NodeOps<M> for FatFileNode<M> {
@@ -73,6 +75,7 @@ impl<M: RawMutex + Send + Sync + 'static> NodeOps<M> for FatFileNode<M> {
         self
     }
 }
+
 impl<M: RawMutex + Send + Sync + 'static> FileNodeOps<M> for FatFileNode<M> {
     fn read_at(&self, mut buf: &mut [u8], offset: u64) -> VfsResult<usize> {
         let fs = self.fs.lock();

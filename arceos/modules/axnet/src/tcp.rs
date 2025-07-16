@@ -22,8 +22,7 @@ use smoltcp::{
 use super::{LISTEN_TABLE, SOCKET_SET};
 use crate::{
     RecvFlags, SERVICE, SendFlags, Shutdown, Socket, SocketOps,
-    addr::{UNSPECIFIED_ENDPOINT_V4, from_core_sockaddr, into_core_sockaddr},
-    consts::{TCP_RX_BUF_LEN, TCP_TX_BUF_LEN},
+    consts::{TCP_RX_BUF_LEN, TCP_TX_BUF_LEN, UNSPECIFIED_ENDPOINT_V4},
     general::GeneralOptions,
     options::{Configurable, GetSocketOption, SetSocketOption},
     poll_interfaces,
@@ -280,7 +279,7 @@ impl SocketOps for TcpSocket {
             if local_addr.port() == 0 {
                 local_addr.set_port(get_ephemeral_port()?);
             }
-            let local_endpoint = from_core_sockaddr(local_addr);
+            let local_endpoint = IpEndpoint::from(local_addr);
             if !self.general.reuse_address() {
                 SOCKET_SET.bind_check(local_endpoint.addr, local_endpoint.port)?;
             }
@@ -292,9 +291,8 @@ impl SocketOps for TcpSocket {
                 if old != UNSPECIFIED_ENDPOINT_V4 {
                     return Err(LinuxError::EINVAL);
                 }
-                self.local_addr.get().write(from_core_sockaddr(local_addr));
+                self.local_addr.get().write(local_addr.into());
             }
-
             let bound_endpoint = self.bound_endpoint()?;
             self.with_smol_socket(|socket| {
                 socket.set_bound_endpoint(bound_endpoint);
@@ -309,7 +307,7 @@ impl SocketOps for TcpSocket {
         self.update_state(STATE_CLOSED, STATE_CONNECTING, || {
             // TODO: check remote addr unreachable
             // let (bound_endpoint, remote_endpoint) = self.get_endpoint_pair(remote_addr)?;
-            let remote_endpoint = from_core_sockaddr(remote_addr);
+            let remote_endpoint = IpEndpoint::from(remote_addr);
             let mut bound_endpoint = self.bound_endpoint()?;
             if bound_endpoint.addr.is_none() {
                 bound_endpoint.addr =
@@ -399,10 +397,10 @@ impl SocketOps for TcpSocket {
         let local_port = unsafe { self.local_addr.get().read().port };
         self.general
             .block_on(None, |_context| {
-                Poll::Ready(LISTEN_TABLE.accept(local_port).and_then(
+                Poll::Ready(LISTEN_TABLE.accept(local_port).map(
                     |(handle, (local_addr, peer_addr))| {
                         debug!("accepted connection from {}, {}", handle, peer_addr);
-                        Ok(TcpSocket::new_connected(handle, local_addr, peer_addr))
+                        TcpSocket::new_connected(handle, local_addr, peer_addr)
                     },
                 ))
             })
@@ -416,9 +414,9 @@ impl SocketOps for TcpSocket {
         _flags: SendFlags,
     ) -> LinuxResult<usize> {
         if self.is_connecting() {
-            return Err(ax_err!(EAGAIN)).into();
+            return Err(ax_err!(EAGAIN));
         } else if !self.is_connected() {
-            return Err(ax_err!(ENOTCONN)).into();
+            return Err(ax_err!(ENOTCONN));
         }
 
         // SAFETY: `self.handle` should be initialized in a connected socket.
@@ -483,7 +481,7 @@ impl SocketOps for TcpSocket {
         // 为了通过测例，已经`bind`但未`listen`的socket也可以返回地址
         match self.get_state() {
             STATE_CONNECTED | STATE_LISTENING | STATE_CLOSED => {
-                Ok(into_core_sockaddr(unsafe { self.local_addr.get().read() }))
+                Ok(unsafe { self.local_addr.get().read() }.into())
             }
             _ => Err(LinuxError::ENOTCONN),
         }
@@ -491,9 +489,7 @@ impl SocketOps for TcpSocket {
 
     fn peer_addr(&self) -> LinuxResult<SocketAddr> {
         match self.get_state() {
-            STATE_CONNECTED | STATE_LISTENING => {
-                Ok(into_core_sockaddr(unsafe { self.peer_addr.get().read() }))
-            }
+            STATE_CONNECTED | STATE_LISTENING => Ok(unsafe { self.peer_addr.get().read() }.into()),
             _ => Err(LinuxError::ENOTCONN),
         }
     }

@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "axsignal"
-version = "0.1.0"
+version = "0.2.0"
 authors = [
     "Mivik <mivikq@gmail.com>",
     "Asakura Mizu <asakuramizu111@gmail.com>",
@@ -31,16 +31,13 @@ name = "axsignal"
 path = "src/lib.rs"
 
 [dependencies]
-axerrno = "0.1"
+axcpu = "0.2"
+axplat = "0.1"
 bitflags = "2.6"
 cfg-if = "1.0.0"
 lock_api = "0.4.12"
 log = "0.4"
 strum_macros = "0.27.1"
-
-[dependencies.axhal]
-git = "https://github.com/oscomp/arceos.git"
-features = ["uspace"]
 
 [dependencies.derive_more]
 version = "2.0.1"
@@ -55,10 +52,5 @@ features = [
 ]
 default-features = false
 
-[patch.crates-io.page_table_entry]
-git = "https://github.com/Mivik/page_table_multiarch.git"
-rev = "19ededd"
-
-[patch.crates-io.page_table_multiarch]
-git = "https://github.com/Mivik/page_table_multiarch.git"
-rev = "19ededd"
+[patch.crates-io.axcpu]
+git = "https://github.com/Starry-Mix-THU/axcpu.git"

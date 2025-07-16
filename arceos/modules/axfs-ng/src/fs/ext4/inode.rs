@@ -1,6 +1,6 @@
+use alloc::{borrow::ToOwned, string::String, sync::Arc};
 use core::any::Any;
 
-use alloc::{borrow::ToOwned, string::String, sync::Arc};
 use axfs_ng_vfs::{
     DeviceId, DirEntry, DirEntrySink, DirNode, DirNodeOps, FileNode, FileNodeOps, FilesystemOps,
     Metadata, MetadataUpdate, NodeOps, NodePermission, NodeType, Reference, VfsError, VfsResult,
@@ -19,6 +19,7 @@ pub struct Inode<M> {
     ino: u32,
     this: Option<WeakDirEntry<M>>,
 }
+
 impl<M: RawMutex + Send + Sync + 'static> Inode<M> {
     pub(crate) fn new(
         fs: Arc<Ext4Filesystem<M>>,
@@ -159,6 +160,7 @@ impl<M: RawMutex + Send + Sync + 'static> FileNodeOps<M> for Inode<M> {
             .map_err(into_vfs_err)
     }
 }
+
 impl<M: RawMutex + Send + Sync + 'static> DirNodeOps<M> for Inode<M> {
     fn read_dir(&self, offset: u64, sink: &mut dyn DirEntrySink) -> VfsResult<usize> {
         let mut fs = self.fs.lock();

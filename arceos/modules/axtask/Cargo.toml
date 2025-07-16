@@ -14,17 +14,18 @@ default = []
 
 multitask = [
     "dep:axconfig",
-    "dep:percpu",
+    "dep:cpumask",
+    "dep:crate_interface",
+    "dep:event-listener",
+    "dep:futures",
+    "dep:kernel_guard",
     "dep:kspin",
     "dep:lazyinit",
     "dep:memory_addr",
+    "dep:percpu",
+    "dep:pin-project",
     "dep:scheduler",
     "dep:timer_list",
-    "dep:kernel_guard",
-    "dep:crate_interface",
-    "dep:cpumask",
-    "dep:event-listener",
-    "dep:futures",
 ]
 task-ext = ["dep:extern-trait"]
 irq = []
@@ -32,32 +33,33 @@ tls = ["axhal/tls"]
 preempt = ["irq", "percpu?/preempt", "kernel_guard/preempt"]
 smp = ["kspin/smp"]
 
-sched_fifo = ["multitask"]
-sched_rr = ["multitask", "preempt"]
-sched_cfs = ["multitask", "preempt"]
+sched-fifo = ["multitask"]
+sched-rr = ["multitask", "preempt"]
+sched-cfs = ["multitask", "preempt"]
 
 test = ["percpu?/sp-naive"]
 
 [dependencies]
-cfg-if = "1.0"
-log = "=0.4.21"
-axhal = { workspace = true }
 axconfig = { workspace = true, optional = true }
-percpu = { version = "0.2", optional = true }
-kspin = { version = "0.1", optional = true }
-lazyinit = { version = "0.2", optional = true }
-memory_addr = { version = "0.4", optional = true }
-timer_list = { version = "0.1", optional = true }
-kernel_guard = { version = "0.1", optional = true }
-crate_interface = { version = "0.1", optional = true }
+axhal = { workspace = true }
+
+cfg-if = { workspace = true }
 cpumask = { version = "0.1", optional = true }
-extern-trait = { version = "0.2", optional = true }
-scheduler = { git = "https://github.com/Starry-Mix-THU/scheduler", rev = "3bc2f73", optional = true }
+crate_interface = { version = "0.1", optional = true }
 event-listener = { workspace = true, optional = true }
+extern-trait = { version = "0.2", optional = true }
 futures = { workspace = true, optional = true }
-pin-project = "1.1.10"
+kernel_guard = { workspace = true, optional = true }
+kspin = { workspace = true, optional = true }
+lazyinit = { workspace = true, optional = true }
+log = { workspace = true }
+memory_addr = { workspace = true, optional = true }
+percpu = { workspace = true, optional = true }
+pin-project = { version = "1.1.10", optional = true }
+scheduler = { git = "https://github.com/Starry-Mix-THU/scheduler.git", rev = "3bc2f73", optional = true }
+timer_list = { version = "0.1", optional = true }
 
 [dev-dependencies]
-rand = "0.9"
-axhal = { workspace = true, features = ["fp_simd"] }
+axhal = { workspace = true, features = ["fp-simd"] }
 axtask = { workspace = true, features = ["test", "multitask"] }
+rand = { workspace = true }

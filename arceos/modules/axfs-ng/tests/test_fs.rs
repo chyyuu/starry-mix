@@ -16,6 +16,7 @@ fn list_files(cx: &FsContext<RawMutex>, path: impl AsRef<Path>) -> VfsResult<Has
         .map(|it| it.map(|entry| entry.name.to_owned()))
         .collect()
 }
+
 fn test_fs_read(fs: &Filesystem<RawMutex>) -> VfsResult<()> {
     let mount = Mountpoint::new_root(fs);
     let cx: FsContext<spin::mutex::Mutex<()>> = FsContext::new(mount.root_location());
@@ -65,6 +66,7 @@ fn test_fs_read(fs: &Filesystem<RawMutex>) -> VfsResult<()> {
 
     Ok(())
 }
+
 fn test_fs_write(fs: &Filesystem<RawMutex>) -> VfsResult<()> {
     let mount = Mountpoint::new_root(fs);
     let cx = FsContext::new(mount.root_location());

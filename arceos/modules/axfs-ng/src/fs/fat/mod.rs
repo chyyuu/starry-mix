@@ -4,13 +4,12 @@ mod file;
 mod fs;
 mod util;
 
-pub use dir::*;
-pub use file::*;
-pub use fs::FatFilesystem;
-
 use core::cell::UnsafeCell;
 
+pub use dir::*;
 use fatfs::SeekFrom;
+pub use file::*;
+pub use fs::FatFilesystem;
 use fs::FatFilesystemInner;
 
 use crate::disk::SeekableDisk;
@@ -18,11 +17,13 @@ use crate::disk::SeekableDisk;
 impl fatfs::IoBase for SeekableDisk {
     type Error = ();
 }
+
 impl fatfs::Read for SeekableDisk {
     fn read(&mut self, buf: &mut [u8]) -> Result<usize, Self::Error> {
         SeekableDisk::read(self, buf).map_err(|_| ())
     }
 }
+
 impl fatfs::Write for SeekableDisk {
     fn write(&mut self, buf: &[u8]) -> Result<usize, Self::Error> {
         SeekableDisk::write(self, buf).map_err(|_| ())
@@ -32,6 +33,7 @@ impl fatfs::Write for SeekableDisk {
         Ok(())
     }
 }
+
 impl fatfs::Seek for SeekableDisk {
     fn seek(&mut self, pos: SeekFrom) -> Result<u64, Self::Error> {
         let size = self.size();
@@ -50,6 +52,7 @@ impl fatfs::Seek for SeekableDisk {
 pub(crate) struct FsRef<T> {
     inner: UnsafeCell<T>,
 }
+
 impl<T> FsRef<T> {
     pub fn new(inner: T) -> Self {
         Self {
@@ -62,6 +65,7 @@ impl<T> FsRef<T> {
         unsafe { &*self.inner.get() }
     }
 
+    #[allow(clippy::mut_from_ref)]
     pub fn borrow_mut<'a>(&self, _fs: &'a FatFilesystemInner) -> &'a mut T {
         // SAFETY: The filesystem outlives the reference
         unsafe { &mut *self.inner.get() }

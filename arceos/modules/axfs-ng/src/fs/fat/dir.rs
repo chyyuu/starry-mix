@@ -1,6 +1,6 @@
+use alloc::{string::String, sync::Arc};
 use core::{any::Any, mem, ops::Deref, time::Duration};
 
-use alloc::{string::String, sync::Arc};
 use axfs_ng_vfs::{
     DeviceId, DirEntry, DirEntrySink, DirNode, DirNodeOps, FilesystemOps, Metadata, MetadataUpdate,
     NodeOps, NodePermission, NodeType, Reference, VfsError, VfsResult, WeakDirEntry,
@@ -20,6 +20,7 @@ pub struct FatDirNode<M: RawMutex + 'static> {
     inode: u64,
     this: WeakDirEntry<M>,
 }
+
 impl<M: RawMutex + Send + Sync + 'static> FatDirNode<M> {
     pub fn new(
         fs: Arc<FatFilesystem<M>>,
@@ -30,7 +31,7 @@ impl<M: RawMutex + Send + Sync + 'static> FatDirNode<M> {
         DirNode::new(Arc::new(Self {
             fs,
             // SAFETY: FsRef guarantees correct lifetime
-            inner: FsRef::new(unsafe { mem::transmute(dir) }),
+            inner: FsRef::new(unsafe { mem::transmute::<ff::Dir, ff::Dir>(dir) }),
             inode,
             this,
         }))
@@ -59,6 +60,7 @@ impl<M: RawMutex + Send + Sync + 'static> FatDirNode<M> {
 }
 
 unsafe impl<M: RawMutex + 'static> Send for FatDirNode<M> {}
+
 unsafe impl<M: RawMutex + 'static> Sync for FatDirNode<M> {}
 
 impl<M: RawMutex + Send + Sync + 'static> NodeOps<M> for FatDirNode<M> {
@@ -110,6 +112,7 @@ impl<M: RawMutex + Send + Sync + 'static> NodeOps<M> for FatDirNode<M> {
         self
     }
 }
+
 impl<M: RawMutex + Send + Sync + 'static> DirNodeOps<M> for FatDirNode<M> {
     fn read_dir(&self, offset: u64, sink: &mut dyn DirEntrySink) -> VfsResult<usize> {
         let mut fs = self.fs.lock();

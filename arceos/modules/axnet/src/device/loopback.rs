@@ -30,7 +30,7 @@ impl Device for LoopbackDevice {
     }
 
     fn recv(&mut self, buffer: &mut PacketBuffer<()>, _timestamp: Instant) -> bool {
-        self.buffer.dequeue().ok().map_or(false, |(_, rx_buf)| {
+        self.buffer.dequeue().ok().is_some_and(|(_, rx_buf)| {
             buffer
                 .enqueue(rx_buf.len(), ())
                 .unwrap()

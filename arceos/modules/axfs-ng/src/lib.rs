@@ -1,8 +1,9 @@
 #![no_std]
+#![allow(clippy::new_ret_no_self)]
 
 extern crate alloc;
 
-pub mod disk;
+mod disk;
 pub mod fs;
 mod highlevel;
 

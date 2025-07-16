@@ -45,11 +45,6 @@ name = "test_static"
 path = "tests/test_static.rs"
 
 [dependencies]
-axerrno = "0.1"
-cfg-if = "1.0"
-log = "0.4.21"
-memory_addr = "0.4"
-page_table_entry = "0.5.3"
 xmas-elf = "0.9"
 
 [dependencies.zerocopy]

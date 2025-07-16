@@ -29,28 +29,35 @@ SECTIONS
         __init_array_end = .;
     }
 
-    .debug : {
-        _debug_start = .;
+    debug_abbrev : {
         . += SIZEOF(.debug_abbrev);
-        _debug_abbrev_end = .;
+    }
+    debug_addr : {
         . += SIZEOF(.debug_addr);
-        _debug_addr_end = .;
+    }
+    debug_aranges : {
         . += SIZEOF(.debug_aranges);
-        _debug_aranges_end = .;
+    }
+    debug_info : {
         . += SIZEOF(.debug_info);
-        _debug_info_end = .;
+    }
+    debug_line : {
         . += SIZEOF(.debug_line);
-        _debug_line_end = .;
+    }
+    debug_line_str : {
         . += SIZEOF(.debug_line_str);
-        _debug_line_str_end = .;
+    }
+    debug_ranges : {
         . += SIZEOF(.debug_ranges);
-        _debug_ranges_end = .;
+    }
+    debug_rnglists : {
         . += SIZEOF(.debug_rnglists);
-        _debug_rnglists_end = .;
+    }
+    debug_str : {
         . += SIZEOF(.debug_str);
-        _debug_str_end = .;
+    }
+    debug_str_offsets : {
         . += SIZEOF(.debug_str_offsets);
-        _debug_str_offsets_end = .;
     }
 
     . = ALIGN(4K);
@@ -85,7 +92,7 @@ SECTIONS
         _percpu_load_start = .;
         *(.percpu .percpu.*)
         _percpu_load_end = .;
-        . = _percpu_load_start + ALIGN(64) * %SMP%;
+        . = _percpu_load_start + ALIGN(64) * %CPU_NUM%;
     }
     . = _percpu_end;
 

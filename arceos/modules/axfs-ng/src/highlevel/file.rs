@@ -21,6 +21,7 @@ pub enum OpenResult<M> {
     File(File<M>),
     Dir(Location<M>),
 }
+
 impl<M> OpenResult<M> {
     pub fn into_file(self) -> VfsResult<File<M>> {
         match self {
@@ -62,6 +63,7 @@ pub struct OpenOptions {
     custom_flags: i32,
     mode: u32,
 }
+
 impl OpenOptions {
     /// Creates a blank new set of options ready for configuration.
     pub fn new() -> Self {
@@ -162,6 +164,7 @@ impl OpenOptions {
     ) -> VfsResult<OpenResult<M>> {
         self._open(context, path.as_ref())
     }
+
     fn _open<M: RawMutex>(&self, context: &FsContext<M>, path: &Path) -> VfsResult<OpenResult<M>> {
         if !self.is_valid() {
             return Err(VfsError::EINVAL);
@@ -240,6 +243,13 @@ impl OpenOptions {
         true
     }
 }
+
+impl Default for OpenOptions {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl fmt::Debug for OpenOptions {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let OpenOptions {
@@ -280,6 +290,7 @@ pub struct File<M> {
 
     position: u64,
 }
+
 impl<M: RawMutex> File<M> {
     pub(crate) fn new(inner: Location<M>, flags: FileFlags) -> Self {
         Self {
@@ -295,6 +306,7 @@ impl<M: RawMutex> File<M> {
             .open(context, path.as_ref())
             .and_then(OpenResult::into_file)
     }
+
     pub fn create(context: &FsContext<M>, path: impl AsRef<Path>) -> VfsResult<Self> {
         OpenOptions::new()
             .write(true)
@@ -318,12 +330,14 @@ impl<M: RawMutex> File<M> {
 
     /// Attempts to sync OS-internal file content and metadata to disk.
     ///
-    /// If `data_only` is `true`, only the file data is synced, not the metadata.
+    /// If `data_only` is `true`, only the file data is synced, not the
+    /// metadata.
     pub fn sync(&self, data_only: bool) -> VfsResult<()> {
         self.inner.sync(data_only)
     }
 
-    /// Truncates or extends the underlying file, updating the size of this file to become `size`.
+    /// Truncates or extends the underlying file, updating the size of this file
+    /// to become `size`.
     pub fn set_len(&self, size: u64) -> VfsResult<()> {
         self.access(FileFlags::WRITE)?.set_len(size)
     }
@@ -367,6 +381,7 @@ impl<M: RawMutex> axio::Read for File<M> {
         })
     }
 }
+
 impl<M: RawMutex> axio::Write for File<M> {
     fn write(&mut self, buf: &[u8]) -> axio::Result<usize> {
         if self.flags.contains(FileFlags::APPEND) {
@@ -387,6 +402,7 @@ impl<M: RawMutex> axio::Write for File<M> {
         Ok(())
     }
 }
+
 impl<M: RawMutex> axio::Seek for File<M> {
     fn seek(&mut self, pos: SeekFrom) -> axio::Result<u64> {
         let new_pos = match pos {

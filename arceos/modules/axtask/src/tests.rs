@@ -4,6 +4,7 @@ use std::sync::{Mutex, Once};
 use crate::{WaitQueue, api as axtask, current};
 
 static INIT: Once = Once::new();
+
 static SERIAL: Mutex<()> = Mutex::new(());
 
 #[test]
@@ -17,18 +18,18 @@ fn test_sched_fifo() {
     for i in 0..NUM_TASKS {
         axtask::spawn_raw(
             move || {
-                println!("sched_fifo: Hello, task {}! ({})", i, current().id_name());
+                println!("sched-fifo: Hello, task {}! ({})", i, current().id_name());
                 axtask::yield_now();
-                let order = FINISHED_TASKS.fetch_add(1, Ordering::Relaxed);
+                let order = FINISHED_TASKS.fetch_add(1, Ordering::Release);
                 assert_eq!(order, i); // FIFO scheduler
                 axtask::exit(0);
             },
-            format!("T{}", i),
+            format!("T{i}"),
             0x1000,
         );
     }
 
-    while FINISHED_TASKS.load(Ordering::Relaxed) < NUM_TASKS {
+    while FINISHED_TASKS.load(Ordering::Acquire) < NUM_TASKS {
         axtask::yield_now();
     }
 }
@@ -40,9 +41,9 @@ fn test_fp_state_switch() {
 
     const NUM_TASKS: usize = 5;
     const FLOATS: [f64; NUM_TASKS] = [
-        3.141592653589793,
-        2.718281828459045,
-        -1.4142135623730951,
+        core::f64::consts::PI,
+        core::f64::consts::E,
+        -core::f64::consts::SQRT_2,
         0.0,
         0.618033988749895,
     ];
@@ -54,12 +55,13 @@ fn test_fp_state_switch() {
             axtask::yield_now();
             value -= i as f64;
 
-            println!("fp_state_switch: Float {} = {}", i, value);
+            println!("fp_state_switch: Float {i} = {value}");
             assert!((value - float).abs() < 1e-9);
-            FINISHED_TASKS.fetch_add(1, Ordering::Relaxed);
+            FINISHED_TASKS.fetch_add(1, Ordering::Release);
+            axtask::exit(0);
         });
     }
-    while FINISHED_TASKS.load(Ordering::Relaxed) < NUM_TASKS {
+    while FINISHED_TASKS.load(Ordering::Acquire) < NUM_TASKS {
         axtask::yield_now();
     }
 }
@@ -77,22 +79,23 @@ fn test_wait_queue() {
 
     for _ in 0..NUM_TASKS {
         axtask::spawn(move || {
-            COUNTER.fetch_add(1, Ordering::Relaxed);
+            COUNTER.fetch_add(1, Ordering::Release);
             println!("wait_queue: task {:?} started", current().id());
             WQ1.notify_one(true); // WQ1.wait_until()
             WQ2.wait();
 
             assert!(!current().in_wait_queue());
 
-            COUNTER.fetch_sub(1, Ordering::Relaxed);
+            COUNTER.fetch_sub(1, Ordering::Release);
             println!("wait_queue: task {:?} finished", current().id());
             WQ1.notify_one(true); // WQ1.wait_until()
+            axtask::exit(0);
         });
     }
 
     println!("task {:?} is waiting for tasks to start...", current().id());
-    WQ1.wait_until(|| COUNTER.load(Ordering::Relaxed) == NUM_TASKS);
-    assert_eq!(COUNTER.load(Ordering::Relaxed), NUM_TASKS);
+    WQ1.wait_until(|| COUNTER.load(Ordering::Acquire) == NUM_TASKS);
+    assert_eq!(COUNTER.load(Ordering::Acquire), NUM_TASKS);
     assert!(!current().in_wait_queue());
     WQ2.notify_all(true); // WQ2.wait()
 
@@ -100,8 +103,8 @@ fn test_wait_queue() {
         "task {:?} is waiting for tasks to finish...",
         current().id()
     );
-    WQ1.wait_until(|| COUNTER.load(Ordering::Relaxed) == 0);
-    assert_eq!(COUNTER.load(Ordering::Relaxed), 0);
+    WQ1.wait_until(|| COUNTER.load(Ordering::Acquire) == 0);
+    assert_eq!(COUNTER.load(Ordering::Acquire), 0);
     assert!(!current().in_wait_queue());
 }
 
@@ -120,12 +123,12 @@ fn test_task_join() {
                 axtask::yield_now();
                 axtask::exit(i as _);
             },
-            format!("T{}", i),
+            format!("T{i}"),
             0x1000,
         ));
     }
 
-    for i in 0..NUM_TASKS {
-        assert_eq!(tasks[i].join(), Some(i as _));
+    for (i, task) in tasks.into_iter().enumerate() {
+        assert_eq!(task.join(), Some(i as _));
     }
 }

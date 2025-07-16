@@ -4,24 +4,26 @@
 
 #[macro_use]
 extern crate log;
+
 extern crate alloc;
 
 mod aspace;
 mod backend;
-#[cfg(feature = "cow")]
-mod frameinfo;
-
-pub mod page_iter_wrapper;
-pub use self::aspace::AddrSpace;
-pub use self::backend::{Backend, SharedPages};
 
 use axerrno::{LinuxError, LinuxResult};
-use axhal::mem::phys_to_virt;
-use axhal::paging::PageSize;
+use axhal::{
+    mem::{MemRegionFlags, phys_to_virt},
+    paging::MappingFlags,
+};
 use kspin::SpinNoIrq;
 use lazyinit::LazyInit;
-use memory_addr::{PhysAddr, va};
+use memory_addr::{MemoryAddr, PhysAddr, va};
 use memory_set::MappingError;
+
+pub use self::{
+    aspace::AddrSpace,
+    backend::{Backend, SharedPages},
+};
 
 static KERNEL_ASPACE: LazyInit<SpinNoIrq<AddrSpace>> = LazyInit::new();
 
@@ -33,23 +35,43 @@ fn mapping_err_to_ax_err(err: MappingError) -> LinuxError {
     }
 }
 
+fn reg_flag_to_map_flag(f: MemRegionFlags) -> MappingFlags {
+    let mut ret = MappingFlags::empty();
+    if f.contains(MemRegionFlags::READ) {
+        ret |= MappingFlags::READ;
+    }
+    if f.contains(MemRegionFlags::WRITE) {
+        ret |= MappingFlags::WRITE;
+    }
+    if f.contains(MemRegionFlags::EXECUTE) {
+        ret |= MappingFlags::EXECUTE;
+    }
+    if f.contains(MemRegionFlags::DEVICE) {
+        ret |= MappingFlags::DEVICE;
+    }
+    if f.contains(MemRegionFlags::UNCACHED) {
+        ret |= MappingFlags::UNCACHED;
+    }
+    ret
+}
+
 /// Creates a new address space for kernel itself.
 pub fn new_kernel_aspace() -> LinuxResult<AddrSpace> {
     let mut aspace = AddrSpace::new_empty(
         va!(axconfig::plat::KERNEL_ASPACE_BASE),
         axconfig::plat::KERNEL_ASPACE_SIZE,
     )?;
-
     for r in axhal::mem::memory_regions() {
+        // mapped range should contain the whole region if it is not aligned.
+        let start = r.paddr.align_down_4k();
+        let end = (r.paddr + r.size).align_up_4k();
         aspace.map_linear(
-            phys_to_virt(r.paddr),
-            r.paddr,
-            r.size,
-            r.flags.into(),
-            PageSize::Size4K,
+            phys_to_virt(start),
+            start,
+            end - start,
+            reg_flag_to_map_flag(r.flags),
         )?;
     }
-
     Ok(aspace)
 }
 
@@ -73,10 +95,10 @@ pub fn init_memory_management() {
     let kernel_aspace = new_kernel_aspace().expect("failed to initialize kernel address space");
     debug!("kernel address space init OK: {:#x?}", kernel_aspace);
     KERNEL_ASPACE.init_once(SpinNoIrq::new(kernel_aspace));
-    axhal::paging::set_kernel_page_table_root(kernel_page_table_root());
+    unsafe { axhal::asm::write_kernel_page_table(kernel_page_table_root()) };
 }
 
 /// Initializes kernel paging for secondary CPUs.
 pub fn init_memory_management_secondary() {
-    axhal::paging::set_kernel_page_table_root(kernel_page_table_root());
+    unsafe { axhal::asm::write_kernel_page_table(kernel_page_table_root()) };
 }

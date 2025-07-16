@@ -1,91 +1,77 @@
-use alloc::sync::Arc;
-use core::fmt;
+use alloc::{sync::Arc, vec::Vec};
+use core::ops::Deref;
 
-use axerrno::LinuxResult;
-use axhal::paging::{MappingFlags, PageSize, PageTable};
-use memory_addr::{MemoryAddr, PhysAddr, VirtAddr, VirtAddrRange};
+use axhal::paging::{MappingFlags, PageSize, PageTable, PagingResult};
+use memory_addr::{PAGE_SIZE_4K, PhysAddr, VirtAddr};
 
-use super::{Backend, SharedPages, alloc::alloc_frame};
-use crate::backend::{BackendOps, pages_in};
+use super::{alloc_frame, dealloc_frame};
 
-fn divide_align(size: usize, align: PageSize) -> usize {
-    size >> (align as usize).trailing_zeros()
+pub struct SharedPages(Vec<PhysAddr>);
+
+impl SharedPages {
+    pub fn new(n: usize) -> Option<Arc<Self>> {
+        // Deallocate frames if allocation fails.
+        let mut pages = SharedPages(Vec::with_capacity(n));
+        for _ in 0..n {
+            pages.0.push(alloc_frame(true)?);
+        }
+        Some(Arc::new(pages))
+    }
 }
 
+impl Deref for SharedPages {
+    type Target = [PhysAddr];
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Drop for SharedPages {
+    fn drop(&mut self) {
+        for &frame in &self.0 {
+            dealloc_frame(frame);
+        }
+    }
+}
+
+// FIXME: This implementation does not allow map or unmap partial ranges.
 #[derive(Clone)]
-pub struct SharedBackend {
-    start: VirtAddr,
-    pages: Arc<SharedPages>,
-}
-impl SharedBackend {
-    pub fn pages(&self) -> &Arc<SharedPages> {
-        &self.pages
-    }
-
-    fn pages_starting_from(&self, start: VirtAddr) -> &[PhysAddr] {
-        debug_assert!(start.is_aligned(self.pages.align));
-        let start_index = divide_align(start - self.start, self.pages.align);
-        &self.pages[start_index..]
-    }
+pub struct Shared {
+    pub(crate) pages: Arc<SharedPages>,
 }
 
-impl BackendOps for SharedBackend {
-    fn align(&self) -> PageSize {
-        self.pages.align
-    }
-
-    fn map(
+impl Shared {
+    pub(crate) fn map(
         &self,
-        range: VirtAddrRange,
+        start: VirtAddr,
         flags: MappingFlags,
         pt: &mut PageTable,
-    ) -> LinuxResult<()> {
-        debug!("map_shared: {:?} {:?}", range, flags);
-        for (vaddr, paddr) in
-            pages_in(range, self.pages.align)?.zip(self.pages_starting_from(range.start))
-        {
-            pt.map(vaddr, *paddr, self.pages.align, flags)
-                .unwrap()
-                .flush();
+    ) -> PagingResult {
+        debug!(
+            "Shared::map [{:#x}, {:#x}) {:?}",
+            start,
+            start + self.pages.len() * PAGE_SIZE_4K,
+            flags
+        );
+        // allocate all possible physical frames for populated mapping.
+        for (i, frame) in self.pages.iter().enumerate() {
+            let addr = start + i * PAGE_SIZE_4K;
+            pt.map(addr, *frame, PageSize::Size4K, flags)?;
         }
         Ok(())
     }
 
-    fn unmap(&self, range: VirtAddrRange, pt: &mut PageTable) -> LinuxResult<()> {
-        debug!("unmap_shared: {:?}", range);
-        for vaddr in pages_in(range, self.pages.align)? {
-            let (_, _, tlb) = pt.unmap(vaddr).unwrap();
-            tlb.flush();
+    pub(crate) fn unmap(&self, start: VirtAddr, pt: &mut PageTable) -> PagingResult {
+        debug!(
+            "Shared::unmap [{:#x}, {:#x})",
+            start,
+            start + self.pages.len() * PAGE_SIZE_4K
+        );
+        for i in 0..self.pages.len() {
+            let addr = start + i * PAGE_SIZE_4K;
+            pt.unmap(addr)?;
         }
         Ok(())
-    }
-}
-
-impl Backend {
-    pub fn new_shared(
-        start: VirtAddr,
-        size: usize,
-        source: Option<Arc<SharedPages>>,
-        align: PageSize,
-    ) -> LinuxResult<Self> {
-        let pages = if let Some(source) = source {
-            assert_eq!(source.align, align);
-            assert_eq!(source.len(), divide_align(size, align));
-            source
-        } else {
-            Arc::new(SharedPages {
-                phys_pages: pages_in(VirtAddrRange::from_start_size(start, size), align)?
-                    .map(|_| alloc_frame(true, align))
-                    .collect::<LinuxResult<_>>()?,
-                align,
-            })
-        };
-        Ok(Self::Shared(SharedBackend { start, pages }))
-    }
-}
-
-impl fmt::Debug for SharedBackend {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("SharedBackend").finish()
     }
 }

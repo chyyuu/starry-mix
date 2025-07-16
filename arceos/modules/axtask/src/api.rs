@@ -1,7 +1,5 @@
 //! Task APIs for multi-task configuration.
 
-use core::convert::Infallible;
-
 use alloc::{
     string::String,
     sync::{Arc, Weak},
@@ -10,14 +8,12 @@ use alloc::{
 use kernel_guard::NoPreemptIrqSave;
 
 pub(crate) use crate::run_queue::{current_run_queue, select_run_queue};
-
-#[doc(cfg(feature = "multitask"))]
-pub use crate::task::{CurrentTask, TaskId, TaskInner};
-#[doc(cfg(all(feature = "multitask", feature = "task-ext")))]
 #[cfg(feature = "task-ext")]
 pub use crate::task::{TaskExt, TaskExtProxy};
-#[doc(cfg(feature = "multitask"))]
-pub use crate::wait_queue::WaitQueue;
+pub use crate::{
+    task::{CurrentTask, TaskId, TaskInner, TaskState},
+    wait_queue::WaitQueue,
+};
 
 /// The reference type of a task.
 pub type AxTaskRef = Arc<AxTask>;
@@ -25,17 +21,15 @@ pub type AxTaskRef = Arc<AxTask>;
 /// The weak reference type of a task.
 pub type WeakAxTaskRef = Weak<AxTask>;
 
-pub use crate::task::TaskState;
-
 /// The wrapper type for [`cpumask::CpuMask`] with SMP configuration.
-pub type AxCpuMask = cpumask::CpuMask<{ axconfig::SMP }>;
+pub type AxCpuMask = cpumask::CpuMask<{ axconfig::plat::CPU_NUM }>;
 
 cfg_if::cfg_if! {
-    if #[cfg(feature = "sched_rr")] {
+    if #[cfg(feature = "sched-rr")] {
         const MAX_TIME_SLICE: usize = 5;
         pub(crate) type AxTask = scheduler::RRTask<TaskInner, MAX_TIME_SLICE>;
         pub(crate) type Scheduler = scheduler::RRScheduler<TaskInner, MAX_TIME_SLICE>;
-    } else if #[cfg(feature = "sched_cfs")] {
+    } else if #[cfg(feature = "sched-cfs")] {
         pub(crate) type AxTask = scheduler::CFSTask<TaskInner>;
         pub(crate) type Scheduler = scheduler::CFScheduler<TaskInner>;
     } else {
@@ -122,7 +116,7 @@ pub fn spawn_task(task: TaskInner) -> AxTaskRef {
 /// Returns the task reference.
 pub fn spawn_raw<F>(f: F, name: String, stack_size: usize) -> AxTaskRef
 where
-    F: FnOnce() -> Infallible + Send + 'static,
+    F: FnOnce() -> ! + Send + 'static,
 {
     spawn_task(TaskInner::new(f, name, stack_size))
 }
@@ -135,7 +129,7 @@ where
 /// Returns the task reference.
 pub fn spawn<F>(f: F) -> AxTaskRef
 where
-    F: FnOnce() -> Infallible + Send + 'static,
+    F: FnOnce() -> ! + Send + 'static,
 {
     spawn_raw(f, "".into(), axconfig::TASK_STACK_SIZE)
 }
@@ -143,8 +137,8 @@ where
 /// Set the priority for current task.
 ///
 /// The range of the priority is dependent on the underlying scheduler. For
-/// example, in the [CFS] scheduler, the priority is the nice value, ranging from
-/// -20 to 19.
+/// example, in the [CFS] scheduler, the priority is the nice value, ranging
+/// from -20 to 19.
 ///
 /// Returns `true` if the priority is set successfully.
 ///
@@ -168,13 +162,13 @@ pub fn set_current_affinity(cpumask: AxCpuMask) -> bool {
         // After setting the affinity, we need to check if current cpu matches
         // the affinity. If not, we need to migrate the task to the correct CPU.
         #[cfg(feature = "smp")]
-        if !cpumask.get(axhal::cpu::this_cpu_id()) {
+        if !cpumask.get(axhal::percpu::this_cpu_id()) {
             const MIGRATION_TASK_STACK_SIZE: usize = 4096;
             // Spawn a new migration task for migrating.
             let migration_task = TaskInner::new(
                 move || {
                     crate::run_queue::migrate_entry(curr);
-                    crate::exit(0);
+                    crate::exit(0)
                 },
                 "migration-task".into(),
                 MIGRATION_TASK_STACK_SIZE,
@@ -184,7 +178,10 @@ pub fn set_current_affinity(cpumask: AxCpuMask) -> bool {
             // Migrate the current task to the correct CPU using the migration task.
             current_run_queue::<NoPreemptIrqSave>().migrate_current(migration_task);
 
-            assert!(cpumask.get(axhal::cpu::this_cpu_id()), "Migration failed");
+            assert!(
+                cpumask.get(axhal::percpu::this_cpu_id()),
+                "Migration failed"
+            );
         }
         true
     }
@@ -226,6 +223,6 @@ pub fn run_idle() -> ! {
         yield_now();
         debug!("idle task: waiting for IRQs...");
         #[cfg(feature = "irq")]
-        axhal::arch::wait_for_irqs();
+        axhal::asm::wait_for_irqs();
     }
 }

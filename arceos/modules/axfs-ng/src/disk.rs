@@ -1,6 +1,6 @@
+use alloc::{boxed::Box, vec};
 use core::mem;
 
-use alloc::{boxed::Box, vec};
 use axdriver::prelude::*;
 
 fn take<'a>(buf: &mut &'a [u8], cnt: usize) -> &'a [u8] {
@@ -8,6 +8,7 @@ fn take<'a>(buf: &mut &'a [u8], cnt: usize) -> &'a [u8] {
     *buf = rem;
     first
 }
+
 fn take_mut<'a>(buf: &mut &'a mut [u8], cnt: usize) -> &'a mut [u8] {
     // use mem::take to circumvent lifetime issues
     let (first, rem) = mem::take(buf).split_at_mut(cnt);
@@ -89,7 +90,7 @@ impl SeekableDisk {
 
         let data = &self.read_buffer[self.offset..];
         let length = buf.len().min(data.len());
-        take_mut(&mut buf, length).copy_from_slice(&data[..length]);
+        take_mut(buf, length).copy_from_slice(&data[..length]);
 
         self.offset += length;
         if self.offset == self.block_size() {

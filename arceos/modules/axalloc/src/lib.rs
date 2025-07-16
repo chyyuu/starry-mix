@@ -9,20 +9,25 @@
 
 #[macro_use]
 extern crate log;
+
 extern crate alloc;
 
-// mod page;
+mod page;
+
+use core::{
+    alloc::{GlobalAlloc, Layout},
+    fmt,
+    ptr::NonNull,
+};
 
 use allocator::{AllocResult, BaseAllocator, BitmapPageAllocator, ByteAllocator, PageAllocator};
-use core::alloc::{GlobalAlloc, Layout};
-use core::fmt;
-use core::ptr::NonNull;
 use kspin::SpinNoIrq;
 
 const PAGE_SIZE: usize = 0x1000;
+
 const MIN_HEAP_SIZE: usize = 0x8000; // 32 K
 
-// pub use page::GlobalPage;
+pub use page::GlobalPage;
 
 cfg_if::cfg_if! {
     if #[cfg(feature = "slab")] {
@@ -44,14 +49,15 @@ pub enum UsageKind {
     UserMem,
     PageTable,
     Dma,
+    Global,
 }
 
 #[derive(Clone, Copy)]
-pub struct UsageStats([usize; 4]);
+pub struct UsageStats([usize; 5]);
 
 impl UsageStats {
     const fn new() -> Self {
-        Self([0; 4])
+        Self([0; 5])
     }
 
     fn alloc(&mut self, kind: UsageKind, size: usize) {
@@ -71,6 +77,7 @@ impl fmt::Debug for UsageStats {
             UsageKind::UserMem,
             UsageKind::PageTable,
             UsageKind::Dma,
+            UsageKind::Global,
         ] {
             d.field(
                 match kind {
@@ -78,6 +85,7 @@ impl fmt::Debug for UsageStats {
                     UsageKind::UserMem => "User Memory",
                     UsageKind::PageTable => "Page Table",
                     UsageKind::Dma => "Dma",
+                    UsageKind::Global => "Global",
                 },
                 &self.0[kind as usize],
             );
@@ -155,7 +163,8 @@ impl GlobalAllocator {
     /// memory, it asks the page allocator for more memory and adds it to the
     /// byte allocator.
     fn alloc(&self, layout: Layout) -> AllocResult<NonNull<u8>> {
-        // simple two-level allocator: if no heap memory, allocate from the page allocator.
+        // simple two-level allocator: if no heap memory, allocate from the page
+        // allocator.
         let mut balloc = self.balloc.lock();
         loop {
             if let Ok(ptr) = balloc.alloc(layout) {
@@ -269,9 +278,9 @@ impl GlobalAllocator {
 
 #[cfg(feature = "tracking")]
 mod tracking {
+    use alloc::collections::btree_map::BTreeMap;
     use core::{alloc::Layout, ops::Range};
 
-    use alloc::collections::btree_map::BTreeMap;
     use axbacktrace::Backtrace;
     use kspin::SpinNoIrq;
 

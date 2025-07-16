@@ -14,12 +14,12 @@ multitask = ["axtask/multitask"]
 default = []
 
 [dependencies]
-kspin = "0.1"
-lock_api = { version = "0.4", default-features = false }
 axtask = { workspace = true }
 event-listener = { workspace = true }
+kspin = { workspace = true }
+lock_api = { version = "0.4", default-features = false }
 
 [dev-dependencies]
-rand = "0.9"
 axsync = { workspace = true, features = ["multitask"] }
 axtask = { workspace = true, features = ["test"] }
+rand = { workspace = true }

@@ -11,8 +11,9 @@
 
 [package]
 edition = "2021"
+rust-version = "1.76"
 name = "axconfig-gen"
-version = "0.1.0"
+version = "0.2.0"
 authors = ["Yuekai Jia <equation618@gmail.com>"]
 build = false
 autolib = false
@@ -35,7 +36,7 @@ categories = [
     "parser-implementations",
 ]
 license = "GPL-3.0-or-later OR Apache-2.0 OR MulanPSL-2.0"
-repository = "https://github.com/arceos-org/axconfig-gen"
+repository = "https://github.com/arceos-org/axconfig_crates"
 
 [lib]
 name = "axconfig_gen"

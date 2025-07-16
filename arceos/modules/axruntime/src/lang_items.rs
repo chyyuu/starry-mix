@@ -4,5 +4,5 @@ use core::panic::PanicInfo;
 fn panic(info: &PanicInfo) -> ! {
     error!("{}", info);
     error!("{}", axbacktrace::Backtrace::capture());
-    axhal::misc::terminate()
+    axhal::power::system_off()
 }

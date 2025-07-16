@@ -1,9 +1,9 @@
 #[cfg(feature = "smp")]
 use alloc::sync::Weak;
 use alloc::{collections::VecDeque, sync::Arc};
-use core::{convert::Infallible, mem::MaybeUninit};
+use core::mem::MaybeUninit;
 
-use axhal::cpu::this_cpu_id;
+use axhal::percpu::this_cpu_id;
 use event_listener::Event;
 use kernel_guard::BaseGuard;
 use kspin::SpinRaw;
@@ -11,7 +11,7 @@ use lazyinit::LazyInit;
 use scheduler::BaseScheduler;
 
 use crate::{
-    AxCpuMask, AxTaskRef, Scheduler, TaskExt, TaskInner,
+    AxCpuMask, AxTaskRef, Scheduler, TaskInner,
     future::block_on,
     task::{CurrentTask, TaskState},
 };
@@ -50,8 +50,9 @@ percpu_static! {
 /// `MaybeUninit` references, which require careful handling to avoid undefined
 /// behavior. The array should be fully initialized before being accessed to
 /// ensure safe usage.
-static mut RUN_QUEUES: [MaybeUninit<&'static mut AxRunQueue>; axconfig::SMP] =
-    [ARRAY_REPEAT_VALUE; axconfig::SMP];
+static mut RUN_QUEUES: [MaybeUninit<&'static mut AxRunQueue>; axconfig::plat::CPU_NUM] =
+    [ARRAY_REPEAT_VALUE; axconfig::plat::CPU_NUM];
+
 #[allow(clippy::declare_interior_mutable_const)] // It's ok because it's used only for initialization `RUN_QUEUES`.
 const ARRAY_REPEAT_VALUE: MaybeUninit<&'static mut AxRunQueue> = MaybeUninit::uninit();
 
@@ -98,8 +99,8 @@ pub(crate) fn current_run_queue<G: BaseGuard>() -> CurrentRunQueueRef<'static, G
 /// This function will panic if `cpu_mask` is empty, indicating that there are
 /// no available CPUs for task execution.
 #[cfg(feature = "smp")]
-// The modulo operation is safe here because `axconfig::SMP` is always greater than 1 with "smp"
-// enabled.
+// The modulo operation is safe here because `axconfig::plat::CPU_NUM` is always greater than 1 with
+// "smp" enabled.
 #[allow(clippy::modulo_one)]
 #[inline]
 fn select_run_queue_index(cpumask: AxCpuMask) -> usize {
@@ -110,7 +111,7 @@ fn select_run_queue_index(cpumask: AxCpuMask) -> usize {
 
     // Round-robin selection of the run queue index.
     loop {
-        let index = RUN_QUEUE_INDEX.fetch_add(1, Ordering::SeqCst) % axconfig::SMP;
+        let index = RUN_QUEUE_INDEX.fetch_add(1, Ordering::SeqCst) % axconfig::plat::CPU_NUM;
         if cpumask.get(index) {
             return index;
         }
@@ -381,7 +382,7 @@ impl<G: BaseGuard> CurrentRunQueueRef<'_, G> {
             unsafe {
                 EXITED_TASKS.current_ref_mut_raw().clear();
             }
-            axhal::misc::terminate();
+            axhal::power::system_off();
         } else {
             curr.set_state(TaskState::Exited);
 
@@ -437,6 +438,7 @@ impl<G: BaseGuard> CurrentRunQueueRef<'_, G> {
         // `unblock_task()`, see `unblock_task()` for details.
 
         debug!("task block: {}", curr.id_name());
+        #[cfg(feature = "preempt")]
         {
             // TODO(mivik): magic little hack. why?
             assert!(curr.can_preempt(1));
@@ -557,7 +559,7 @@ impl AxRunQueue {
         // Make sure that IRQs are disabled by kernel guard or other means.
         #[cfg(all(not(test), feature = "irq"))] // Note: irq is faked under unit tests.
         assert!(
-            !axhal::arch::irqs_enabled(),
+            !axhal::asm::irqs_enabled(),
             "IRQs must be disabled during scheduling"
         );
         trace!(
@@ -577,8 +579,17 @@ impl AxRunQueue {
         #[cfg(feature = "smp")]
         next_task.set_on_cpu(true);
 
-        prev_task.task_ext().map(|ext| ext.on_leave());
-        next_task.task_ext().map(|ext| ext.on_enter());
+        #[cfg(feature = "task-ext")]
+        {
+            use crate::TaskExt;
+
+            if let Some(ext) = prev_task.task_ext() {
+                ext.on_leave()
+            }
+            if let Some(ext) = next_task.task_ext() {
+                ext.on_enter()
+            }
+        }
 
         unsafe {
             let prev_ctx_ptr = prev_task.ctx_mut_ptr();
@@ -608,7 +619,7 @@ impl AxRunQueue {
     }
 }
 
-async fn gc_entry() -> Infallible {
+async fn gc_entry() -> ! {
     loop {
         // Drop all exited tasks and recycle resources.
         let n = EXITED_TASKS.with_current(|exited_tasks| exited_tasks.len());
@@ -619,12 +630,6 @@ async fn gc_entry() -> Infallible {
                 match Arc::try_unwrap(task) {
                     Ok(task) => {
                         // If I'm the last holder of the task, drop it immediately.
-
-                        // SAFETY: we are the only caller of this function and
-                        // it is called exactly once per exited task.
-                        unsafe {
-                            task.drop_entry();
-                        }
                         drop(task);
                     }
                     Err(task) => {
@@ -635,11 +640,10 @@ async fn gc_entry() -> Infallible {
                 }
             }
         }
-        // Note: we cannot block current task with preemption disabled,
-        // use `current_ref_raw` to get the `WAIT_FOR_EXIT`'s reference here
-        // to avoid the use of `NoPreemptGuard`. Since gc task
-        // is pinned to the current CPU, there is no affection if the gc
-        // task is preempted during the process.
+        // Note: we cannot block current task with preemption disabled, use
+        // `current_ref_raw` to get the `WAIT_FOR_EXIT`'s reference here to avoid the
+        // use of `NoPreemptGuard`. Since gc task is pinned to the current CPU, there is
+        // no affection if the gc task is preempted during the process.
         unsafe { WAIT_FOR_EXIT.current_ref_raw() }.listen().await;
     }
 }
@@ -668,6 +672,7 @@ pub(crate) unsafe fn clear_prev_task_on_cpu() {
             .set_on_cpu(false);
     }
 }
+
 pub(crate) fn init() {
     let cpu_id = this_cpu_id();
 

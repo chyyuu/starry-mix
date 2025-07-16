@@ -18,12 +18,13 @@ else ifneq ($(filter $(MAKECMDGOALS),unittest unittest_no_fail_fast),)
   # run `make unittest`
   $(if $(V), $(info RUSTFLAGS: "$(RUSTFLAGS)"))
   export RUSTFLAGS
-else ifeq ($(filter $(MAKECMDGOALS),defconfig oldconfig clippy),)
-  # run `make build`... (not the above goals)
+else ifneq ($(filter $(or $(MAKECMDGOALS), $(.DEFAULT_GOAL)), all build run justrun debug),)
+  # run `make build` and other above goals
   ifneq ($(V),)
     $(info APP: "$(APP)")
     $(info APP_TYPE: "$(APP_TYPE)")
     $(info FEATURES: "$(FEATURES)")
+    $(info PLAT_CONFIG: "$(PLAT_CONFIG)")
     $(info arceos features: "$(AX_FEAT)")
     $(info lib features: "$(LIB_FEAT)")
     $(info app features: "$(APP_FEAT)")
@@ -49,15 +50,8 @@ else ifeq ($(APP_TYPE), c)
 	$(call cargo_build,ulib/axlibc,$(AX_FEAT) $(LIB_FEAT))
 endif
 ifeq ($(BACKTRACE), y)
-	$(call run_cmd,parallel,"$(OBJCOPY) $(OUT_ELF) --dump-section .{}={}.bin || touch {}.bin" ::: \
-		debug_abbrev debug_addr debug_aranges debug_info debug_line \
-		debug_line_str debug_ranges debug_rnglists debug_str debug_str_offsets)
-	$(call run_cmd,cat,debug_abbrev.bin debug_addr.bin debug_aranges.bin debug_info.bin debug_line.bin \
-		debug_line_str.bin debug_ranges.bin debug_rnglists.bin debug_str.bin debug_str_offsets.bin > debug.bin)
-	@rm -f debug_*.bin
-	$(call run_cmd,$(OBJCOPY),$(OUT_ELF) --update-section .debug=debug.bin)
+	$(call run_cmd,RUSTFLAGS= cargo run --release --bin backtrace-helper,$(OUT_ELF))
 	$(call run_cmd,$(OBJCOPY),$(OUT_ELF) --strip-all)
-	@rm -f debug.bin
 endif
 
 $(OUT_DIR):
@@ -65,6 +59,10 @@ $(OUT_DIR):
 
 $(OUT_BIN): _cargo_build $(OUT_ELF)
 	$(call run_cmd,$(OBJCOPY),$(OUT_ELF) -O binary $@)
+	@if [ ! -s $(OUT_BIN) ]; then \
+		echo 'Empty kernel image "$(notdir $(FINAL_IMG))" is built, please check your build configuration'; \
+		exit 1; \
+	fi
 
 ifeq ($(ARCH), aarch64)
   uimg_arch := arm64

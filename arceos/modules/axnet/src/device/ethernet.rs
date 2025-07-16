@@ -165,93 +165,91 @@ impl EthernetDevice {
             return;
         };
 
-        match repr {
-            ArpRepr::EthernetIpv4 {
-                operation,
-                source_hardware_addr,
-                source_protocol_addr,
-                target_hardware_addr,
-                target_protocol_addr,
-            } => {
-                let is_unicast_mac =
-                    target_hardware_addr != EMPTY_MAC && !target_hardware_addr.is_broadcast();
-                if is_unicast_mac && self.hardware_address() != target_hardware_addr {
-                    // Only process packet that are for us
-                    return;
-                }
+        if let ArpRepr::EthernetIpv4 {
+            operation,
+            source_hardware_addr,
+            source_protocol_addr,
+            target_hardware_addr,
+            target_protocol_addr,
+        } = repr
+        {
+            let is_unicast_mac =
+                target_hardware_addr != EMPTY_MAC && !target_hardware_addr.is_broadcast();
+            if is_unicast_mac && self.hardware_address() != target_hardware_addr {
+                // Only process packet that are for us
+                return;
+            }
 
-                if let ArpOperation::Unknown(_) = operation {
-                    return;
-                }
+            if let ArpOperation::Unknown(_) = operation {
+                return;
+            }
 
-                if !source_hardware_addr.is_unicast()
-                    || source_protocol_addr.is_broadcast()
-                    || source_protocol_addr.is_multicast()
-                    || source_protocol_addr.is_unspecified()
-                {
-                    return;
-                }
-                if self.ip.address() != target_protocol_addr {
-                    return;
-                }
+            if !source_hardware_addr.is_unicast()
+                || source_protocol_addr.is_broadcast()
+                || source_protocol_addr.is_multicast()
+                || source_protocol_addr.is_unspecified()
+            {
+                return;
+            }
+            if self.ip.address() != target_protocol_addr {
+                return;
+            }
 
-                debug!("ARP: {} -> {}", source_protocol_addr, source_hardware_addr);
-                self.neighbors.insert(
-                    IpAddress::Ipv4(source_protocol_addr),
-                    Some(Neighbor {
-                        hardware_address: source_hardware_addr,
-                        expires_at: now + Self::NEIGHBOR_TTL,
-                    }),
+            debug!("ARP: {} -> {}", source_protocol_addr, source_hardware_addr);
+            self.neighbors.insert(
+                IpAddress::Ipv4(source_protocol_addr),
+                Some(Neighbor {
+                    hardware_address: source_hardware_addr,
+                    expires_at: now + Self::NEIGHBOR_TTL,
+                }),
+            );
+
+            if let ArpOperation::Request = operation {
+                let response = ArpRepr::EthernetIpv4 {
+                    operation: ArpOperation::Reply,
+                    source_hardware_addr: self.hardware_address(),
+                    source_protocol_addr: self.ip.address(),
+                    target_hardware_addr: source_hardware_addr,
+                    target_protocol_addr: source_protocol_addr,
+                };
+
+                Self::send_to(
+                    &mut self.inner,
+                    source_hardware_addr,
+                    response.buffer_len(),
+                    |buf| response.emit(&mut ArpPacket::new_unchecked(buf)),
+                    EthernetProtocol::Arp,
                 );
+            }
 
-                if let ArpOperation::Request = operation {
-                    let response = ArpRepr::EthernetIpv4 {
-                        operation: ArpOperation::Reply,
-                        source_hardware_addr: self.hardware_address(),
-                        source_protocol_addr: self.ip.address(),
-                        target_hardware_addr: source_hardware_addr,
-                        target_protocol_addr: source_protocol_addr,
+            if self
+                .pending_packets
+                .peek()
+                .is_ok_and(|it| it.0 == &IpAddress::Ipv4(source_protocol_addr))
+            {
+                while let Ok((&next_hop, buf)) = self.pending_packets.peek() {
+                    // TODO: optimize logic such that one long-pending ARP
+                    // request does not block all other packets
+
+                    let Some(Some(neighbor)) = self.neighbors.get(&next_hop) else {
+                        break;
                     };
+                    if neighbor.expires_at <= now {
+                        // Neighbor is expired, we need to request ARP again
+                        self.request_arp(next_hop);
+                        break;
+                    }
 
                     Self::send_to(
                         &mut self.inner,
-                        source_hardware_addr,
-                        response.buffer_len(),
-                        |buf| response.emit(&mut ArpPacket::new_unchecked(buf)),
-                        EthernetProtocol::Arp,
+                        neighbor.hardware_address,
+                        buf.len(),
+                        |b| b.copy_from_slice(buf),
+                        EthernetProtocol::Ipv4,
                     );
-                }
-
-                if self
-                    .pending_packets
-                    .peek()
-                    .is_ok_and(|it| it.0 == &IpAddress::Ipv4(source_protocol_addr))
-                {
-                    while let Ok((&next_hop, buf)) = self.pending_packets.peek() {
-                        // TODO: optimize logic such that one long-pending ARP
-                        // request does not block all other packets
-
-                        let Some(Some(neighbor)) = self.neighbors.get(&next_hop) else {
-                            break;
-                        };
-                        if neighbor.expires_at <= now {
-                            // Neighbor is expired, we need to request ARP again
-                            self.request_arp(next_hop);
-                            break;
-                        }
-
-                        Self::send_to(
-                            &mut self.inner,
-                            neighbor.hardware_address,
-                            buf.len(),
-                            |b| b.copy_from_slice(buf),
-                            EthernetProtocol::Ipv4,
-                        );
-                        let _ = self.pending_packets.dequeue();
-                    }
+                    let _ = self.pending_packets.dequeue();
                 }
             }
-            _ => {}
         }
     }
 }

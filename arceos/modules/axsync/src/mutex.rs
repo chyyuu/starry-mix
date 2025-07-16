@@ -29,8 +29,15 @@ impl RawMutex {
 unsafe impl lock_api::RawMutex for RawMutex {
     type GuardMarker = lock_api::GuardSend;
 
+    /// Initial value for an unlocked mutex.
+    ///
+    /// A “non-constant” const item is a legacy way to supply an initialized
+    /// value to downstream static items. Can hopefully be replaced with
+    /// `const fn new() -> Self` at some point.
+    #[allow(clippy::declare_interior_mutable_const)]
     const INIT: Self = RawMutex::new();
 
+    #[inline(always)]
     fn lock(&self) {
         let current_id = current().id().as_u64();
         loop {
@@ -64,6 +71,7 @@ unsafe impl lock_api::RawMutex for RawMutex {
         }
     }
 
+    #[inline(always)]
     fn try_lock(&self) -> bool {
         let current_id = current().id().as_u64();
         // The reason for using a strong compare_exchange is explained here:
@@ -73,6 +81,7 @@ unsafe impl lock_api::RawMutex for RawMutex {
             .is_ok()
     }
 
+    #[inline(always)]
     unsafe fn unlock(&self) {
         let owner_id = self.owner_id.swap(0, Ordering::Release);
         assert_eq!(
@@ -84,6 +93,7 @@ unsafe impl lock_api::RawMutex for RawMutex {
         self.event.notify_relaxed(1);
     }
 
+    #[inline(always)]
     fn is_locked(&self) -> bool {
         self.owner_id.load(Ordering::Relaxed) != 0
     }
@@ -119,7 +129,7 @@ mod tests {
         const NUM_ITERS: u32 = 10_000;
         static M: Mutex<u32> = Mutex::new(0);
 
-        fn inc(delta: u32) {
+        fn inc(delta: u32) -> ! {
             for _ in 0..NUM_ITERS {
                 let mut val = M.lock();
                 *val += delta;
@@ -127,6 +137,7 @@ mod tests {
                 drop(val);
                 may_interrupt();
             }
+            thread::exit(0);
         }
 
         for _ in 0..NUM_TASKS {

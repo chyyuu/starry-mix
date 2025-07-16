@@ -16,10 +16,9 @@ use smoltcp::{
 };
 use spin::RwLock;
 
-use super::addr::{UNSPECIFIED_ENDPOINT_V4, from_core_sockaddr, into_core_sockaddr};
 use crate::{
     RecvFlags, SERVICE, SOCKET_SET, SendFlags, Shutdown, SocketOps,
-    consts::{UDP_RX_BUF_LEN, UDP_TX_BUF_LEN},
+    consts::{UDP_RX_BUF_LEN, UDP_TX_BUF_LEN, UNSPECIFIED_ENDPOINT_V4},
     general::GeneralOptions,
     options::{Configurable, GetSocketOption, SetSocketOption},
     poll_interfaces,
@@ -125,7 +124,7 @@ impl SocketOps for UdpSocket {
             bail!(EINVAL, "already bound");
         }
 
-        let local_endpoint = from_core_sockaddr(local_addr);
+        let local_endpoint = IpEndpoint::from(local_addr);
         let endpoint = IpListenEndpoint {
             addr: (!local_endpoint.addr.is_unspecified()).then_some(local_endpoint.addr),
             port: local_endpoint.port,
@@ -151,10 +150,10 @@ impl SocketOps for UdpSocket {
     fn connect(&self, remote_addr: SocketAddr) -> LinuxResult<()> {
         let mut guard = self.peer_addr.write();
         if self.local_addr.read().is_none() {
-            self.bind(into_core_sockaddr(UNSPECIFIED_ENDPOINT_V4))?;
+            self.bind(UNSPECIFIED_ENDPOINT_V4.into())?;
         }
 
-        let remote_addr = from_core_sockaddr(remote_addr);
+        let remote_addr = IpEndpoint::from(remote_addr);
         let src = SERVICE.lock().get_source_address(&remote_addr.addr);
         *guard = Some((remote_addr, src));
         debug!("UDP socket {}: connected to {}", self.handle, remote_addr);
@@ -169,7 +168,7 @@ impl SocketOps for UdpSocket {
     ) -> LinuxResult<usize> {
         let (remote_addr, source_addr) = match to {
             Some(addr) => {
-                let addr = from_core_sockaddr(addr);
+                let addr = IpEndpoint::from(addr);
                 let src = SERVICE.lock().get_source_address(&addr.addr);
                 (addr, src)
             }
@@ -246,7 +245,7 @@ impl SocketOps for UdpSocket {
                         return Poll::Pending;
                     } else {
                         let result = if flags.contains(RecvFlags::PEEK) {
-                            socket.peek().map(|(data, meta)| (data, meta.clone()))
+                            socket.peek().map(|(data, meta)| (data, *meta))
                         } else {
                             socket.recv()
                         };
@@ -254,7 +253,7 @@ impl SocketOps for UdpSocket {
                             Ok((src, meta)) => {
                                 match &mut expected_remote {
                                     ExpectedRemote::Any(remote_addr) => {
-                                        **remote_addr = into_core_sockaddr(meta.endpoint);
+                                        **remote_addr = meta.endpoint.into();
                                     }
                                     ExpectedRemote::Expecting(expected) => {
                                         if (!expected.addr.is_unspecified()
@@ -290,13 +289,13 @@ impl SocketOps for UdpSocket {
 
     fn local_addr(&self) -> LinuxResult<SocketAddr> {
         match self.local_addr.try_read() {
-            Some(addr) => addr.map(into_core_sockaddr).ok_or(LinuxError::ENOTCONN),
+            Some(addr) => addr.map(Into::into).ok_or(LinuxError::ENOTCONN),
             None => Err(LinuxError::ENOTCONN),
         }
     }
 
     fn peer_addr(&self) -> LinuxResult<SocketAddr> {
-        self.remote_endpoint().map(|it| into_core_sockaddr(it.0))
+        self.remote_endpoint().map(|it| it.0.into())
     }
 
     fn poll(&self) -> LinuxResult<PollState> {
