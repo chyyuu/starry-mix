@@ -6,14 +6,14 @@ git = "https://github.com/Starry-Mix-THU/allocator.git"
 rev = "d5feebd"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axbacktrace.git?rev=05cef40"]
+[source."git+https://github.com/Starry-Mix-THU/axbacktrace.git?rev=322f6da"]
 git = "https://github.com/Starry-Mix-THU/axbacktrace.git"
-rev = "05cef40"
+rev = "322f6da"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=1bffa97"]
+[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=bf39540"]
 git = "https://github.com/Starry-Mix-THU/axcpu.git"
-rev = "1bffa97"
+rev = "bf39540"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axerrno.git?rev=f5d8f86"]
@@ -29,6 +29,11 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/Starry-Mix-THU/axio.git?rev=b9dbe7c"]
 git = "https://github.com/Starry-Mix-THU/axio.git"
 rev = "b9dbe7c"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=58ba2d3"]
+git = "https://github.com/Starry-Mix-THU/axplat_crates.git"
+rev = "58ba2d3"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axprocess.git?rev=1666809"]

@@ -15,6 +15,7 @@ name = "axplat-riscv64-qemu-virt"
 version = "0.1.0"
 authors = [
     "Yuekai Jia <equation618@gmail.com>",
+    "Youjie Zheng <Azure_stars@126.com>",
     "yanjuguang <coolyanjg@163.com>",
     "Su Mingxian <aarkegz@gmail.com>",
     "RobertYuan <634954435@qq.com>",
@@ -45,7 +46,6 @@ categories = [
 ]
 license = "GPL-3.0-or-later OR Apache-2.0 OR MulanPSL-2.0"
 repository = "https://github.com/arceos-org/axplat_crates"
-resolver = "2"
 
 [package.metadata.docs.rs]
 targets = ["riscv64gc-unknown-none-elf"]
@@ -60,20 +60,16 @@ smp = ["axplat/smp"]
 name = "axplat_riscv64_qemu_virt"
 path = "src/lib.rs"
 
-[dependencies.axconfig-macros]
-version = "0.2"
+[dependencies]
+axconfig-macros = "0.2"
+log = "0.4"
+riscv = "0.14"
 
 [dependencies.axcpu]
 version = "0.2"
 
 [dependencies.axplat]
 version = "0.1.0"
-
-[dependencies.log]
-version = "0.4"
-
-[dependencies.riscv]
-version = "0.14"
 
 [dependencies.riscv_goldfish]
 version = "0.1"

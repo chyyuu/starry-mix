@@ -79,7 +79,7 @@ static_assertions = "1.1.0"
 
 [dependencies.axbacktrace]
 git = "https://github.com/Starry-Mix-THU/axbacktrace.git"
-rev = "05cef40"
+rev = "322f6da"
 
 [target.'cfg(any(target_arch = "riscv32", target_arch = "riscv64"))'.dependencies]
 riscv = "0.14"
