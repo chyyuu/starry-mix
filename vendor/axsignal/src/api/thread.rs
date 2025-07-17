@@ -1,15 +1,15 @@
-use core::{alloc::Layout, time::Duration};
+use core::alloc::Layout;
 
 use alloc::sync::Arc;
 use axcpu::TrapFrame;
-use lock_api::{Mutex, RawMutex};
+use kspin::SpinNoIrq;
 
 use crate::{
     DefaultSignalAction, PendingSignals, SignalAction, SignalActionFlags, SignalDisposition,
     SignalInfo, SignalOSAction, SignalSet, SignalStack, arch::UContext,
 };
 
-use super::{ProcessSignalManager, WaitQueue};
+use super::ProcessSignalManager;
 
 struct SignalFrame {
     ucontext: UContext,
@@ -18,25 +18,25 @@ struct SignalFrame {
 }
 
 /// Thread-level signal manager.
-pub struct ThreadSignalManager<M, WQ> {
+pub struct ThreadSignalManager {
     /// The process-level signal manager
-    proc: Arc<ProcessSignalManager<M, WQ>>,
+    proc: Arc<ProcessSignalManager>,
 
     /// The pending signals
-    pending: Mutex<M, PendingSignals>,
+    pending: SpinNoIrq<PendingSignals>,
     /// The set of signals currently blocked from delivery.
-    blocked: Mutex<M, SignalSet>,
+    blocked: SpinNoIrq<SignalSet>,
     /// The stack used by signal handlers
-    stack: Mutex<M, SignalStack>,
+    stack: SpinNoIrq<SignalStack>,
 }
 
-impl<M: RawMutex, WQ: WaitQueue> ThreadSignalManager<M, WQ> {
-    pub fn new(proc: Arc<ProcessSignalManager<M, WQ>>) -> Self {
+impl ThreadSignalManager {
+    pub fn new(proc: Arc<ProcessSignalManager>) -> Self {
         Self {
             proc,
-            pending: Mutex::new(PendingSignals::default()),
-            blocked: Mutex::new(SignalSet::default()),
-            stack: Mutex::new(SignalStack::default()),
+            pending: SpinNoIrq::new(PendingSignals::default()),
+            blocked: SpinNoIrq::new(SignalSet::default()),
+            stack: SpinNoIrq::new(SignalStack::default()),
         }
     }
 
@@ -140,7 +140,7 @@ impl<M: RawMutex, WQ: WaitQueue> ThreadSignalManager<M, WQ> {
         }
     }
 
-    /// Restores the signal frame. Called by `sigreutrn`.
+    /// Restores the signal frame. Called by `sigreturn`.
     pub fn restore(&self, tf: &mut TrapFrame) {
         let frame_ptr = tf.sp() as *const SignalFrame;
         // SAFETY: pointer is valid
@@ -157,7 +157,7 @@ impl<M: RawMutex, WQ: WaitQueue> ThreadSignalManager<M, WQ> {
     /// See [`ProcessSignalManager::send_signal`] for the process-level version.
     pub fn send_signal(&self, sig: SignalInfo) {
         self.pending.lock().put_signal(sig);
-        self.proc.wq.notify_all();
+        self.proc.event.notify(1);
     }
 
     /// Gets the blocked signals.
@@ -185,54 +185,22 @@ impl<M: RawMutex, WQ: WaitQueue> ThreadSignalManager<M, WQ> {
         self.pending.lock().set | self.proc.pending()
     }
 
-    /// Suspends execution of the calling thread until one of the signals in
-    /// `set` is pending.
+    /// Wait until one of the signals in `set` is pending.
     ///
     /// If one of the signals in set is already pending for the calling thread,
     /// this will return immediately.
     ///
-    /// Returns the signal that was received, or `None` if the timeout expired.
-    pub fn wait_timeout(
-        &self,
-        mut set: SignalSet,
-        timeout: Option<Duration>,
-    ) -> Option<SignalInfo> {
+    /// Returns the signal that was received.
+    pub async fn wait(&self, mut set: SignalSet) -> SignalInfo {
         // Non-blocked signals cannot be waited
         set &= self.blocked();
 
-        if let Some(sig) = self.dequeue_signal(&set) {
-            return Some(sig);
-        }
-
-        let wq = &self.proc.wq;
-        let deadline = timeout.map(|dur| axplat::time::wall_time() + dur);
-
-        // There might be false wakeups, so we need a loop
         loop {
-            match &deadline {
-                Some(deadline) => {
-                    match deadline.checked_sub(axplat::time::wall_time()) {
-                        Some(dur) => {
-                            if wq.wait_timeout(Some(dur)) {
-                                // timed out
-                                break;
-                            }
-                        }
-                        None => {
-                            // deadline passed
-                            break;
-                        }
-                    }
-                }
-                _ => wq.wait(),
-            }
-
             if let Some(sig) = self.dequeue_signal(&set) {
-                return Some(sig);
+                return sig;
             }
-        }
 
-        // TODO: EINTR
-        None
+            self.proc.event.listen().await;
+        }
     }
 }
