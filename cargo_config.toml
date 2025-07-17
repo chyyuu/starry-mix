@@ -41,9 +41,9 @@ git = "https://github.com/Starry-Mix-THU/axprocess.git"
 rev = "1666809"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axsignal.git?rev=b600858"]
+[source."git+https://github.com/Starry-Mix-THU/axsignal.git?rev=a0c1591"]
 git = "https://github.com/Starry-Mix-THU/axsignal.git"
-rev = "b600858"
+rev = "a0c1591"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=5e2160b"]
