@@ -56,9 +56,9 @@ git = "https://github.com/Starry-Mix-THU/lwext4_rust"
 rev = "f08d61e"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=438e930"]
+[source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=85a85f1"]
 git = "https://github.com/Starry-Mix-THU/page_table_multiarch.git"
-rev = "438e930"
+rev = "85a85f1"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/rust-fatfs?rev=2685439"]
