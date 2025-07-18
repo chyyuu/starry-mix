@@ -36,9 +36,9 @@ git = "https://github.com/Starry-Mix-THU/axplat_crates.git"
 rev = "58ba2d3"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axprocess.git?rev=1666809"]
+[source."git+https://github.com/Starry-Mix-THU/axprocess.git?rev=f0e8c79"]
 git = "https://github.com/Starry-Mix-THU/axprocess.git"
-rev = "1666809"
+rev = "f0e8c79"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axsignal.git?rev=a0c1591"]
