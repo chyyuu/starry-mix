@@ -201,12 +201,12 @@ impl Process {
     ///
     /// This method panics if the [`Process`] is the init process.
     pub fn exit(self: &Arc<Self>) {
-        if self.is_init() {
-            panic!("init process cannot exit");
-        }
-
         // TODO: child subreaper
         let reaper = INIT_PROC.get().unwrap();
+
+        if Arc::ptr_eq(self, reaper) {
+            return;
+        }
 
         let mut children = self.children.lock(); // Acquire the lock first
         self.is_zombie.store(true, Ordering::Release);
