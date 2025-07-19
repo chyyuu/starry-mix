@@ -21,9 +21,9 @@ git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=134977a"]
+[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=839602d"]
 git = "https://github.com/Starry-Mix-THU/axfs-ng-vfs.git"
-rev = "134977a"
+rev = "839602d"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axio.git?rev=b9dbe7c"]
