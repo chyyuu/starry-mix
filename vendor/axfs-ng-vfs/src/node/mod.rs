@@ -3,6 +3,7 @@ mod file;
 
 use alloc::{
     borrow::ToOwned,
+    boxed::Box,
     string::String,
     sync::{Arc, Weak},
     vec,
@@ -100,7 +101,7 @@ struct Inner<M> {
     node: Node<M>,
     node_type: NodeType,
     reference: Reference<M>,
-    user_data: Mutex<M, Option<Arc<dyn Any + Send + Sync>>>,
+    user_data: Mutex<M, Option<Box<dyn Any + Send + Sync>>>,
 }
 
 pub struct DirEntry<M>(Arc<Inner<M>>);
@@ -286,7 +287,7 @@ impl<M: RawMutex> DirEntry<M> {
         String::from_utf8(buf).map_err(|_| VfsError::EINVAL)
     }
 
-    pub fn user_data(&self) -> MutexGuard<'_, M, Option<Arc<dyn Any + Send + Sync>>> {
+    pub fn user_data(&self) -> MutexGuard<'_, M, Option<Box<dyn Any + Send + Sync>>> {
         self.0.user_data.lock()
     }
 }

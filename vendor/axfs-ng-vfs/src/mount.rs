@@ -1,4 +1,5 @@
 use alloc::{
+    boxed::Box,
     string::String,
     sync::{Arc, Weak},
     vec,
@@ -116,7 +117,7 @@ impl<M: RawMutex> Location<M> {
 
     pub fn read_link(&self) -> VfsResult<String>;
 
-    pub fn user_data(&self) -> MutexGuard<'_, M, Option<Arc<dyn Any + Send + Sync>>>;
+    pub fn user_data(&self) -> MutexGuard<'_, M, Option<Box<dyn Any + Send + Sync>>>;
 }
 
 impl<M: RawMutex> Location<M> {
