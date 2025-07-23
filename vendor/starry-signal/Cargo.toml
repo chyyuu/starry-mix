@@ -11,7 +11,7 @@
 
 [package]
 edition = "2024"
-name = "axsignal"
+name = "starry-signal"
 version = "0.2.0"
 authors = [
     "Mivik <mivikq@gmail.com>",
@@ -24,10 +24,10 @@ autoexamples = false
 autotests = false
 autobenches = false
 readme = false
-repository = "https://github.com/Starry-OS/axsignal"
+repository = "https://github.com/Starry-Mix-THU/starry-signal"
 
 [lib]
-name = "axsignal"
+name = "starry_signal"
 path = "src/lib.rs"
 
 [dependencies]
@@ -54,6 +54,10 @@ features = [
     "no_std",
 ]
 default-features = false
+
+[dependencies.starry-vm]
+git = "https://github.com/Starry-Mix-THU/starry-vm.git"
+rev = "57e3faa"
 
 [patch.crates-io.axcpu]
 git = "https://github.com/Starry-Mix-THU/axcpu.git"

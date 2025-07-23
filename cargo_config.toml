@@ -41,11 +41,6 @@ git = "https://github.com/Starry-Mix-THU/axprocess.git"
 rev = "3cbe037"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axsignal.git?rev=a0c1591"]
-git = "https://github.com/Starry-Mix-THU/axsignal.git"
-rev = "a0c1591"
-replace-with = "vendored-sources"
-
 [source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=5e2160b"]
 git = "https://github.com/Starry-Mix-THU/kernel_elf_parser.git"
 rev = "5e2160b"
@@ -74,6 +69,16 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/Starry-Mix-THU/smoltcp.git?rev=7401a54"]
 git = "https://github.com/Starry-Mix-THU/smoltcp.git"
 rev = "7401a54"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=da398ac"]
+git = "https://github.com/Starry-Mix-THU/starry-signal.git"
+rev = "da398ac"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=57e3faa"]
+git = "https://github.com/Starry-Mix-THU/starry-vm.git"
+rev = "57e3faa"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/arceos-org/axdriver_crates.git?tag=v0.1.2"]
