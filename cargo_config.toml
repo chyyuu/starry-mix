@@ -21,9 +21,9 @@ git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=be0573b"]
+[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=34fee7a"]
 git = "https://github.com/Starry-Mix-THU/axfs-ng-vfs.git"
-rev = "be0573b"
+rev = "34fee7a"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axio.git?rev=b9dbe7c"]
@@ -36,9 +36,9 @@ git = "https://github.com/Starry-Mix-THU/axplat_crates.git"
 rev = "58ba2d3"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axprocess.git?rev=3cbe037"]
+[source."git+https://github.com/Starry-Mix-THU/axprocess.git?rev=676c6c1"]
 git = "https://github.com/Starry-Mix-THU/axprocess.git"
-rev = "3cbe037"
+rev = "676c6c1"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=5e2160b"]
@@ -71,14 +71,14 @@ git = "https://github.com/Starry-Mix-THU/smoltcp.git"
 rev = "7401a54"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=da398ac"]
+[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=669c463"]
 git = "https://github.com/Starry-Mix-THU/starry-signal.git"
-rev = "da398ac"
+rev = "669c463"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=57e3faa"]
+[source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=f89fdbd"]
 git = "https://github.com/Starry-Mix-THU/starry-vm.git"
-rev = "57e3faa"
+rev = "f89fdbd"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/arceos-org/axdriver_crates.git?tag=v0.1.2"]

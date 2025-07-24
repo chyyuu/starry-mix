@@ -38,6 +38,7 @@ name = "test"
 path = "tests/test.rs"
 
 [dependencies]
+axerrno = "0.1.0"
 extern-trait = "0.1"
 
 [dependencies.bytemuck]

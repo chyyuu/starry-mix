@@ -57,7 +57,7 @@ default-features = false
 
 [dependencies.starry-vm]
 git = "https://github.com/Starry-Mix-THU/starry-vm.git"
-rev = "57e3faa"
+rev = "f89fdbd"
 
 [patch.crates-io.axcpu]
 git = "https://github.com/Starry-Mix-THU/axcpu.git"
