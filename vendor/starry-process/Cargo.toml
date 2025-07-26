@@ -11,8 +11,8 @@
 
 [package]
 edition = "2024"
-name = "axprocess"
-version = "0.1.0"
+name = "starry-process"
+version = "0.2.0"
 authors = ["Asakura Mizu <asakuramizu111@gmail.com>"]
 build = false
 autolib = false
@@ -24,7 +24,7 @@ description = "Process management for ArceOS"
 readme = "README.md"
 
 [lib]
-name = "axprocess"
+name = "starry_process"
 path = "src/lib.rs"
 
 [[test]]
