@@ -28,7 +28,7 @@ mkdir -v -p /var/log
 mkdir -v /etc
 echo "root:x:0:0:root:/root:/bin/sh" >>/etc/passwd
 echo "nobody:x:65534:65534:nobody:/:/bin/sh" >>/etc/passwd
-echo "nameserver 8.8.8.8" > /etc/resolv.conf
+echo "nameserver 8.8.8.8" >/etc/resolv.conf
 
 mkdir -vp /lib/modules/10.0.0/build
 echo "CONFIG_EVENTFD=y" >>/lib/modules/10.0.0/build/.config
@@ -233,12 +233,24 @@ run_ltp() {
     memset01
     mkdir05
     mkdirat02
+    mmap01
     mmap02
+    mmap03
     mmap05
-    mmap06
+    mmap07
     mmap09
+    mmap10
+    mmap11
+    mmap15
+    mmap16
     mmap17
     mmap19
+    mmap20
+    mprotect01
+    mprotect02
+    mprotect03
+    mprotect04
+    mprotect05
     nanosleep04
     open01
     open02
@@ -420,6 +432,11 @@ run_ltp() {
     write04
     write05
     write06
+    writev01
+    writev02
+    writev03
+    writev05
+    writev06
     writev07
     "
     if [ "$1" = "glibc" ]; then
@@ -439,6 +456,7 @@ run_ltp() {
 
 cd /musl
 run_ltp musl
+exit
 
 cd /glibc
 run_ltp glibc

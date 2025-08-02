@@ -58,8 +58,7 @@ impl AddrSpace {
 
     /// Checks if the address space contains the given address range.
     pub fn contains_range(&self, start: VirtAddr, size: usize) -> bool {
-        self.va_range
-            .contains_range(VirtAddrRange::from_start_size(start, size))
+        self.va_range.contains(start) && (self.va_range.end - start) >= size
     }
 
     /// Creates a new empty address space.
@@ -86,7 +85,7 @@ impl AddrSpace {
 
     fn validate_region(&self, start: VirtAddr, size: usize) -> LinuxResult {
         if !self.contains_range(start, size) {
-            bail!(EINVAL, "address out of range");
+            bail!(ENOMEM, "address out of range");
         }
         if !start.is_aligned_4k() || !is_aligned_4k(size) {
             bail!(EINVAL, "address is not aligned");
