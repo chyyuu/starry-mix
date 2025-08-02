@@ -44,3 +44,7 @@ path = "src/lib.rs"
 [dependencies.axerrno]
 git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
+
+[dependencies.bitflags]
+version = "2.9.1"
+default-features = false

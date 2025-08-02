@@ -36,3 +36,7 @@ log = "=0.4.21"
 [dependencies.axerrno]
 git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
+
+[dependencies.axio]
+git = "https://github.com/Starry-Mix-THU/axio.git"
+rev = "a069a3d"
