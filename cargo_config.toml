@@ -16,6 +16,11 @@ git = "https://github.com/Starry-Mix-THU/axcpu.git"
 rev = "e62544b"
 replace-with = "vendored-sources"
 
+[source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=6168df5"]
+git = "https://github.com/Starry-Mix-THU/axdriver_crates.git"
+rev = "6168df5"
+replace-with = "vendored-sources"
+
 [source."git+https://github.com/Starry-Mix-THU/axerrno.git?rev=f5d8f86"]
 git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
@@ -29,6 +34,11 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/Starry-Mix-THU/axio.git?rev=446f398"]
 git = "https://github.com/Starry-Mix-THU/axio.git"
 rev = "446f398"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=4b5bd86"]
+git = "https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git"
+rev = "4b5bd86"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=58ba2d3"]
@@ -46,9 +56,9 @@ git = "https://github.com/Starry-Mix-THU/lwext4_rust"
 rev = "252bb5f"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=e5c69f9"]
+[source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=58483ba"]
 git = "https://github.com/Starry-Mix-THU/page_table_multiarch.git"
-rev = "e5c69f9"
+rev = "58483ba"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/rust-fatfs?rev=2685439"]
@@ -79,11 +89,6 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=f89fdbd"]
 git = "https://github.com/Starry-Mix-THU/starry-vm.git"
 rev = "f89fdbd"
-replace-with = "vendored-sources"
-
-[source."git+https://github.com/arceos-org/axdriver_crates.git?tag=v0.1.2"]
-git = "https://github.com/arceos-org/axdriver_crates.git"
-tag = "v0.1.2"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/arceos-org/slab_allocator.git?tag=v0.3.1"]

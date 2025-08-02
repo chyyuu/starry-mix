@@ -10,36 +10,42 @@
 # See Cargo.toml.orig for the original contents.
 
 [package]
-edition = "2021"
-name = "axdriver_pci"
-version = "0.1.2"
-authors = ["Yuekai Jia <equation618@gmail.com>"]
-build = false
+edition = "2024"
+name = "axplat-riscv64-visionfive2"
+version = "0.1.0"
+build = "build.rs"
+publish = ["crates-io"]
 autolib = false
 autobins = false
 autoexamples = false
 autotests = false
 autobenches = false
-description = "Structures and functions for PCI bus operations"
-homepage = "https://github.com/arceos-org/arceos"
-documentation = "https://arceos-org.github.io/axdriver_crates/axdriver_pci"
 readme = false
-keywords = [
-    "arceos",
-    "driver",
-    "pci",
-]
-categories = [
-    "os",
-    "no-std",
-    "hardware-support",
-]
-license = "GPL-3.0-or-later OR Apache-2.0 OR MulanPSL-2.0"
-repository = "https://github.com/arceos-org/axdriver_crates"
+
+[package.metadata.docs.rs]
+targets = ["riscv64gc-unknown-none-elf"]
+
+[features]
+fp-simd = ["axcpu/fp-simd"]
+irq = ["axplat/irq"]
+rtc = ["dep:riscv_goldfish"]
+smp = ["axplat/smp"]
 
 [lib]
-name = "axdriver_pci"
+name = "axplat_riscv64_visionfive2"
 path = "src/lib.rs"
 
 [dependencies]
-virtio-drivers = "0.7.4"
+axconfig-macros = "0.2"
+axcpu = "0.2"
+axplat = "0.1"
+log = "0.4"
+riscv = "0.14"
+
+[dependencies.riscv_goldfish]
+version = "0.1"
+optional = true
+
+[dependencies.sbi-rt]
+version = "0.0.3"
+features = ["legacy"]
