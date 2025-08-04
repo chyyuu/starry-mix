@@ -26,9 +26,9 @@ git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=fac4f98"]
+[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=e7cf4fd"]
 git = "https://github.com/Starry-Mix-THU/axfs-ng-vfs.git"
-rev = "fac4f98"
+rev = "e7cf4fd"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axio.git?rev=a069a3d"]
@@ -51,9 +51,9 @@ git = "https://github.com/Starry-Mix-THU/kernel_elf_parser.git"
 rev = "5e2160b"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/lwext4_rust?rev=252bb5f"]
+[source."git+https://github.com/Starry-Mix-THU/lwext4_rust?rev=7088e08"]
 git = "https://github.com/Starry-Mix-THU/lwext4_rust"
-rev = "252bb5f"
+rev = "7088e08"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=58483ba"]

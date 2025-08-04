@@ -42,7 +42,6 @@ name = "lwext4_rust"
 path = "src/lib.rs"
 
 [dependencies]
-lock_api = "0.4.12"
 log = "0.4"
 
 [dependencies.printf-compat]
