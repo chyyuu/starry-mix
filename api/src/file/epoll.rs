@@ -230,6 +230,7 @@ impl Epoll {
                 ready.push_back(Arc::downgrade(&interest));
             } else {
                 interest.ready.store(false, Ordering::Release);
+                self.repoll(&interest);
             }
         }
 
