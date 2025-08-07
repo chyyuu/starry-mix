@@ -40,7 +40,9 @@ repository = "https://github.com/arceos-org/axdriver_crates"
 [features]
 bcm2835-sdhci = ["dep:bcm2835-sdhci"]
 default = []
+gpt = ["dep:gpt_disk_io"]
 ramdisk = []
+sdmmc = ["dep:simple-sdmmc"]
 
 [lib]
 name = "axdriver_block"
@@ -56,4 +58,13 @@ path = "../axdriver_base"
 [dependencies.bcm2835-sdhci]
 git = "https://github.com/lhw2002426/bcm2835-sdhci.git"
 rev = "e974f16"
+optional = true
+
+[dependencies.gpt_disk_io]
+version = "0.16.2"
+optional = true
+
+[dependencies.simple-sdmmc]
+git = "https://github.com/Starry-Mix-THU/simple-sdmmc.git"
+rev = "db64be9"
 optional = true

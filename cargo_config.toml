@@ -16,9 +16,9 @@ git = "https://github.com/Starry-Mix-THU/axcpu.git"
 rev = "e62544b"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=6168df5"]
+[source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=afaf002"]
 git = "https://github.com/Starry-Mix-THU/axdriver_crates.git"
-rev = "6168df5"
+rev = "afaf002"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axerrno.git?rev=f5d8f86"]
@@ -69,6 +69,11 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/Starry-Mix-THU/scheduler.git?rev=3bc2f73"]
 git = "https://github.com/Starry-Mix-THU/scheduler.git"
 rev = "3bc2f73"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Starry-Mix-THU/simple-sdmmc.git?rev=db64be9"]
+git = "https://github.com/Starry-Mix-THU/simple-sdmmc.git"
+rev = "db64be9"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/smoltcp.git?rev=7401a54"]
