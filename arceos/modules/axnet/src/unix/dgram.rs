@@ -9,12 +9,12 @@ use axio::{
     buf::{Buf, BufMut, BufMutExt},
 };
 use axsync::Mutex;
-use axtask::future::Poller;
 use spin::RwLock;
 
 use crate::{
     CMsgData, RecvFlags, RecvOptions, SendOptions, SocketAddrEx,
-    options::{Configurable, GetSocketOption, SetSocketOption},
+    general::GeneralOptions,
+    options::{Configurable, GetSocketOption, SetSocketOption, UnixCredentials},
     unix::{Transport, TransportOps, UnixSocketAddr, with_slot},
 };
 
@@ -50,51 +50,94 @@ pub struct DgramTransport {
     connected: RwLock<Option<Channel>>,
     local_addr: RwLock<UnixSocketAddr>,
     poll_state: Arc<PollSet>,
+    general: GeneralOptions,
+    pid: u32,
 }
 impl DgramTransport {
-    pub fn new() -> Self {
+    pub fn new(pid: u32) -> Self {
         DgramTransport {
             data_rx: Mutex::new(None),
             connected: RwLock::new(None),
             local_addr: RwLock::new(UnixSocketAddr::Unnamed),
             poll_state: Arc::default(),
+            general: GeneralOptions::default(),
+            pid,
         }
     }
 
-    pub fn new_pair() -> (Self, Self) {
+    fn new_connected(
+        data_rx: (async_channel::Receiver<Packet>, Arc<PollSet>),
+        connected: Channel,
+        pid: u32,
+    ) -> Self {
+        DgramTransport {
+            data_rx: Mutex::new(Some(data_rx)),
+            connected: RwLock::new(Some(connected)),
+            local_addr: RwLock::new(UnixSocketAddr::Unnamed),
+            poll_state: Arc::default(),
+            general: GeneralOptions::default(),
+            pid,
+        }
+    }
+
+    pub fn new_pair(pid: u32) -> (Self, Self) {
         let (tx1, rx1) = async_channel::unbounded();
         let (tx2, rx2) = async_channel::unbounded();
         let poll1 = Arc::new(PollSet::new());
         let poll2 = Arc::new(PollSet::new());
-        let transport1 = DgramTransport {
-            data_rx: Mutex::new(Some((rx1, poll1.clone()))),
-            connected: RwLock::new(Some(Channel {
+        let transport1 = DgramTransport::new_connected(
+            (rx1, poll1.clone()),
+            Channel {
                 data_tx: tx2,
                 poll_update: poll2.clone(),
-            })),
-            local_addr: RwLock::new(UnixSocketAddr::Unnamed),
-            poll_state: Arc::default(),
-        };
-        let transport2 = DgramTransport {
-            data_rx: Mutex::new(Some((rx2, poll2))),
-            connected: RwLock::new(Some(Channel {
+            },
+            pid,
+        );
+        let transport2 = DgramTransport::new_connected(
+            (rx2, poll2.clone()),
+            Channel {
                 data_tx: tx1,
-                poll_update: poll1,
-            })),
-            local_addr: RwLock::new(UnixSocketAddr::Unnamed),
-            poll_state: Arc::default(),
-        };
+                poll_update: poll1.clone(),
+            },
+            pid,
+        );
         (transport1, transport2)
     }
 }
 
 impl Configurable for DgramTransport {
-    fn get_option_inner(&self, _opt: &mut GetSocketOption) -> LinuxResult<bool> {
-        Ok(false)
+    fn get_option_inner(&self, opt: &mut GetSocketOption) -> LinuxResult<bool> {
+        use GetSocketOption as O;
+
+        if self.general.get_option_inner(opt)? {
+            return Ok(true);
+        }
+
+        match opt {
+            O::PassCredentials(_) => {}
+            O::PeerCredentials(cred) => {
+                // Datagram sockets are stateless and do not have a peer, so we
+                // return the credentials of the process that created the
+                // socket.
+                **cred = UnixCredentials::new(self.pid);
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
     }
 
-    fn set_option_inner(&self, _opt: SetSocketOption) -> LinuxResult<bool> {
-        Ok(false)
+    fn set_option_inner(&self, opt: SetSocketOption) -> LinuxResult<bool> {
+        use SetSocketOption as O;
+
+        if self.general.set_option_inner(opt)? {
+            return Ok(true);
+        }
+
+        match opt {
+            O::PassCredentials(_) => {}
+            _ => return Ok(false),
+        }
+        Ok(true)
     }
 }
 #[async_trait]
@@ -185,7 +228,7 @@ impl TransportOps for DgramTransport {
     }
 
     fn recv(&self, dst: &mut impl BufMut, mut options: RecvOptions) -> LinuxResult<usize> {
-        Poller::new(self, IoEvents::IN).poll(move || {
+        self.general.recv_poller(self).poll(move || {
             let mut guard = self.data_rx.lock();
             let Some((rx, _)) = guard.as_mut() else {
                 return Err(LinuxError::ENOTCONN);

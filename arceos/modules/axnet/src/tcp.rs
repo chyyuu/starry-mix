@@ -1,17 +1,16 @@
 use alloc::vec;
 use core::{
     net::{Ipv4Addr, SocketAddr},
-    sync::atomic::{AtomicU8, Ordering},
+    sync::atomic::{AtomicBool, AtomicU8, Ordering},
     task::Context,
 };
 
 use axerrno::{LinuxError, LinuxResult, ax_err, bail};
 use axio::{
-    IoEvents, Pollable,
+    IoEvents, PollSet, Pollable,
     buf::{Buf, BufMut, BufMutExt},
 };
 use axsync::Mutex;
-use axtask::future::Poller;
 use smoltcp::{
     iface::SocketHandle,
     socket::tcp as smol,
@@ -114,6 +113,8 @@ pub struct TcpSocket {
     handle: SocketHandle,
 
     general: GeneralOptions,
+    rx_closed: AtomicBool,
+    poll_rx_closed: PollSet,
 }
 
 unsafe impl Sync for TcpSocket {}
@@ -126,6 +127,8 @@ impl TcpSocket {
             handle: SOCKET_SET.add(new_tcp_socket()),
 
             general: GeneralOptions::new(),
+            rx_closed: AtomicBool::new(false),
+            poll_rx_closed: PollSet::new(),
         }
     }
 
@@ -136,6 +139,8 @@ impl TcpSocket {
             handle,
 
             general: GeneralOptions::new(),
+            rx_closed: AtomicBool::new(false),
+            poll_rx_closed: PollSet::new(),
         }
     }
 }
@@ -188,7 +193,11 @@ impl TcpSocket {
     fn poll_stream(&self) -> IoEvents {
         let mut events = IoEvents::empty();
         self.with_smol_socket(|socket| {
-            events.set(IoEvents::IN, !socket.may_recv() || socket.can_recv());
+            events.set(
+                IoEvents::IN,
+                !self.rx_closed.load(Ordering::Acquire)
+                    && (!socket.may_recv() || socket.can_recv()),
+            );
             events.set(IoEvents::OUT, !socket.may_send() || socket.can_send());
         });
         events
@@ -350,20 +359,17 @@ impl SocketOps for TcpSocket {
             })?;
 
         // Here our state must be `CONNECTING`, and only one thread can run here.
-        Poller::new(self, IoEvents::OUT)
-            .non_blocking(self.general.nonblocking())
-            .timeout(self.general.send_timeout())
-            .poll(|| {
-                poll_interfaces();
-                let events = self.poll_connect();
-                if !events.contains(IoEvents::OUT) {
-                    Err(LinuxError::EAGAIN)
-                } else if self.state() == State::Connected {
-                    Ok(())
-                } else {
-                    Err(ax_err!(ECONNREFUSED, "connection refused"))
-                }
-            })
+        self.general.send_poller(self).poll(|| {
+            poll_interfaces();
+            let events = self.poll_connect();
+            if !events.contains(IoEvents::OUT) {
+                Err(LinuxError::EAGAIN)
+            } else if self.state() == State::Connected {
+                Ok(())
+            } else {
+                Err(ax_err!(ECONNREFUSED, "connection refused"))
+            }
+        })
     }
 
     fn listen(&self) -> LinuxResult<()> {
@@ -386,74 +392,68 @@ impl SocketOps for TcpSocket {
         }
 
         let bound_port = self.bound_endpoint()?.port;
-        Poller::new(self, IoEvents::IN)
-            .non_blocking(self.general.nonblocking())
-            .timeout(self.general.recv_timeout())
-            .poll(|| {
-                poll_interfaces();
-                LISTEN_TABLE.accept(bound_port).map(|handle| {
-                    let socket = TcpSocket::new_connected(handle);
-                    debug!(
-                        "accepted connection from {}, {}",
-                        handle,
-                        socket.with_smol_socket(|socket| socket.remote_endpoint().unwrap())
-                    );
-                    Socket::Tcp(socket)
-                })
+        self.general.recv_poller(self).poll(|| {
+            poll_interfaces();
+            LISTEN_TABLE.accept(bound_port).map(|handle| {
+                let socket = TcpSocket::new_connected(handle);
+                debug!(
+                    "accepted connection from {}, {}",
+                    handle,
+                    socket.with_smol_socket(|socket| socket.remote_endpoint().unwrap())
+                );
+                Socket::Tcp(socket)
             })
+        })
     }
 
     fn send(&self, src: &mut impl Buf, _options: SendOptions) -> LinuxResult<usize> {
         // SAFETY: `self.handle` should be initialized in a connected socket.
-        Poller::new(self, IoEvents::OUT)
-            .non_blocking(self.general.nonblocking())
-            .timeout(self.general.send_timeout())
-            .poll(|| {
-                self.with_smol_socket(|socket| {
-                    if !socket.is_active() {
-                        Err(LinuxError::ENOTCONN)
-                    } else if !socket.can_send() {
-                        Err(LinuxError::EAGAIN)
-                    } else {
-                        // connected, and the tx buffer is not full
-                        let len = socket
-                            .send(|mut buffer| {
-                                let len = buffer.put(src);
-                                (len, len)
-                            })
-                            .map_err(|_| ax_err!(ENOTCONN, "not connected?"))?;
-                        Ok(len)
-                    }
-                })
+        self.general.send_poller(self).poll(|| {
+            self.with_smol_socket(|socket| {
+                if !socket.is_active() {
+                    Err(LinuxError::ENOTCONN)
+                } else if !socket.can_send() {
+                    Err(LinuxError::EAGAIN)
+                } else {
+                    // connected, and the tx buffer is not full
+                    let len = socket
+                        .send(|mut buffer| {
+                            let len = buffer.put(src);
+                            (len, len)
+                        })
+                        .map_err(|_| ax_err!(ENOTCONN, "not connected?"))?;
+                    Ok(len)
+                }
             })
+        })
     }
 
     fn recv(&self, dst: &mut impl BufMut, options: RecvOptions<'_>) -> LinuxResult<usize> {
-        Poller::new(self, IoEvents::IN)
-            .non_blocking(self.general.nonblocking())
-            .timeout(self.general.recv_timeout())
-            .poll(|| {
-                poll_interfaces();
-                self.with_smol_socket(|socket| {
-                    if !socket.is_active() {
-                        Err(LinuxError::ENOTCONN)
-                    } else if !socket.may_recv() {
-                        Ok(0)
-                    } else if socket.recv_queue() == 0 {
-                        Err(LinuxError::EAGAIN)
+        if self.rx_closed.load(Ordering::Acquire) {
+            return Err(LinuxError::ENOTCONN);
+        }
+        self.general.recv_poller(self).poll(|| {
+            poll_interfaces();
+            self.with_smol_socket(|socket| {
+                if !socket.is_active() {
+                    Err(LinuxError::ENOTCONN)
+                } else if !socket.may_recv() {
+                    Ok(0)
+                } else if socket.recv_queue() == 0 {
+                    Err(LinuxError::EAGAIN)
+                } else {
+                    if options.flags.contains(RecvFlags::PEEK) {
+                        socket.peek_slice(dst.chunk_mut())
                     } else {
-                        if options.flags.contains(RecvFlags::PEEK) {
-                            socket.peek_slice(dst.chunk_mut())
-                        } else {
-                            socket.recv(|buf| {
-                                let len = dst.put(&mut &*buf);
-                                (len, len)
-                            })
-                        }
-                        .map_err(|_| ax_err!(ENOTCONN, "not connected?"))
+                        socket.recv(|buf| {
+                            let len = dst.put(&mut &*buf);
+                            (len, len)
+                        })
                     }
-                })
+                    .map_err(|_| ax_err!(ENOTCONN, "not connected?"))
+                }
             })
+        })
     }
 
     fn local_addr(&self) -> LinuxResult<SocketAddrEx> {
@@ -478,6 +478,10 @@ impl SocketOps for TcpSocket {
 
     fn shutdown(&self, how: Shutdown) -> LinuxResult<()> {
         // TODO(mivik): shutdown
+        if how.has_read() {
+            self.rx_closed.store(true, Ordering::Release);
+            self.poll_rx_closed.wake();
+        }
 
         // stream
         if let Ok(guard) = self.state.lock(State::Connected) {
@@ -510,12 +514,14 @@ impl SocketOps for TcpSocket {
 impl Pollable for TcpSocket {
     fn poll(&self) -> IoEvents {
         poll_interfaces();
-        match self.state() {
+        let mut events = match self.state() {
             State::Connecting => self.poll_connect(),
             State::Connected | State::Idle | State::Closed => self.poll_stream(),
             State::Listening => self.poll_listener(),
             State::Busy => IoEvents::empty(),
-        }
+        };
+        events.set(IoEvents::RDHUP, self.rx_closed.load(Ordering::Acquire));
+        events
     }
 
     fn register(&self, context: &mut Context<'_>, events: IoEvents) {
@@ -538,6 +544,9 @@ impl Pollable for TcpSocket {
         if events.contains(IoEvents::OUT) {
             self.general.poll_tx.register(context.waker());
             self.with_smol_socket(|socket| socket.register_send_waker(&self.general.poll_tx_waker));
+        }
+        if events.contains(IoEvents::RDHUP) {
+            self.poll_rx_closed.register(context.waker());
         }
     }
 }
