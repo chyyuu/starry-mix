@@ -46,9 +46,9 @@ git = "https://github.com/Starry-Mix-THU/axplat_crates.git"
 rev = "58ba2d3"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=5e2160b"]
+[source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=fdcce74"]
 git = "https://github.com/Starry-Mix-THU/kernel_elf_parser.git"
-rev = "5e2160b"
+rev = "fdcce74"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/lwext4_rust?rev=1f3faa0"]
