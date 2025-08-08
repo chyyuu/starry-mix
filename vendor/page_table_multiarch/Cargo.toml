@@ -61,6 +61,10 @@ path = "tests/alloc_tests.rs"
 [dependencies]
 log = "0.4"
 
+[dependencies.arrayvec]
+version = "0.7.6"
+default-features = false
+
 [dependencies.bitmaps]
 version = "3.2"
 optional = true
