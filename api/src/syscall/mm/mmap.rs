@@ -109,7 +109,7 @@ pub fn sys_mmap(
         Some(flags) => flags,
         None => {
             warn!("unknown mmap flags: {flags}");
-            if (flags & MmapFlags::SHARED_VALIDATE.bits()) == MmapFlags::SHARED_VALIDATE.bits() {
+            if (flags & MmapFlags::TYPE.bits()) == MmapFlags::SHARED_VALIDATE.bits() {
                 return Err(LinuxError::EOPNOTSUPP);
             }
             MmapFlags::from_bits_truncate(flags)
