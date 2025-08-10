@@ -41,9 +41,9 @@ git = "https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git"
 rev = "4b5bd86"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=58ba2d3"]
+[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=1b9388"]
 git = "https://github.com/Starry-Mix-THU/axplat_crates.git"
-rev = "58ba2d3"
+rev = "1b9388"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=fdcce74"]

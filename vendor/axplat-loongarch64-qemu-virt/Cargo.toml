@@ -15,6 +15,7 @@ name = "axplat-loongarch64-qemu-virt"
 version = "0.1.0"
 authors = [
     "Yuekai Jia <equation618@gmail.com>",
+    "Youjie Zheng <Azure_stars@126.com>",
     "yanjuguang <coolyanjg@163.com>",
     "Su Mingxian <aarkegz@gmail.com>",
     "RobertYuan <634954435@qq.com>",
@@ -45,7 +46,6 @@ categories = [
 ]
 license = "GPL-3.0-or-later OR Apache-2.0 OR MulanPSL-2.0"
 repository = "https://github.com/arceos-org/axplat_crates"
-resolver = "2"
 
 [package.metadata.docs.rs]
 targets = ["loongarch64-unknown-none"]
@@ -63,8 +63,14 @@ smp = [
 name = "axplat_loongarch64_qemu_virt"
 path = "src/lib.rs"
 
-[dependencies.axconfig-macros]
-version = "0.2"
+[dependencies]
+axconfig-macros = "0.2"
+kspin = "0.1"
+lazyinit = "0.2"
+log = "0.4"
+loongArch64 = "0.2.4"
+ns16550a = "0.5.0"
+page_table_entry = "0.5"
 
 [dependencies.axcpu]
 version = "0.2"
@@ -76,21 +82,3 @@ version = "0.1.0"
 version = "0.4"
 optional = true
 default-features = false
-
-[dependencies.kspin]
-version = "0.1"
-
-[dependencies.lazyinit]
-version = "0.2"
-
-[dependencies.log]
-version = "0.4"
-
-[dependencies.loongArch64]
-version = "0.2.4"
-
-[dependencies.ns16550a]
-version = "0.5.0"
-
-[dependencies.page_table_entry]
-version = "0.5"
