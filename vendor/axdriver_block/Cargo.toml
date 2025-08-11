@@ -52,7 +52,6 @@ path = "src/lib.rs"
 log = "0.4"
 
 [dependencies.axdriver_base]
-version = "0.1"
 path = "../axdriver_base"
 
 [dependencies.bcm2835-sdhci]

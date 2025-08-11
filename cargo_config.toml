@@ -16,9 +16,9 @@ git = "https://github.com/Starry-Mix-THU/axcpu.git"
 rev = "e62544b"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=afaf002"]
+[source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=cfb3455"]
 git = "https://github.com/Starry-Mix-THU/axdriver_crates.git"
-rev = "afaf002"
+rev = "cfb3455"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axerrno.git?rev=f5d8f86"]
@@ -26,9 +26,9 @@ git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=29a7ad4"]
+[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=dd08e16"]
 git = "https://github.com/Starry-Mix-THU/axfs-ng-vfs.git"
-rev = "29a7ad4"
+rev = "dd08e16"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axio.git?rev=a069a3d"]

@@ -43,5 +43,4 @@ name = "axdriver_display"
 path = "src/lib.rs"
 
 [dependencies.axdriver_base]
-version = "0.1"
 path = "../axdriver_base"

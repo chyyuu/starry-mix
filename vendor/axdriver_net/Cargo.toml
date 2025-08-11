@@ -54,7 +54,6 @@ log = "0.4"
 spin = "0.9"
 
 [dependencies.axdriver_base]
-version = "0.1"
 path = "../axdriver_base"
 
 [dependencies.fxmac_rs]

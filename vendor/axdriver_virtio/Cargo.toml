@@ -40,6 +40,7 @@ repository = "https://github.com/arceos-org/axdriver_crates"
 [features]
 block = ["axdriver_block"]
 gpu = ["axdriver_display"]
+input = ["axdriver_input"]
 net = ["axdriver_net"]
 
 [lib]
@@ -47,23 +48,24 @@ name = "axdriver_virtio"
 path = "src/lib.rs"
 
 [dependencies]
+log = "0.4.0"
 virtio-drivers = "0.7.4"
 
 [dependencies.axdriver_base]
-version = "0.1"
 path = "../axdriver_base"
 
 [dependencies.axdriver_block]
-version = "0.1"
 path = "../axdriver_block"
 optional = true
 
 [dependencies.axdriver_display]
-version = "0.1"
 path = "../axdriver_display"
 optional = true
 
+[dependencies.axdriver_input]
+path = "../axdriver_input"
+optional = true
+
 [dependencies.axdriver_net]
-version = "0.1"
 path = "../axdriver_net"
 optional = true
