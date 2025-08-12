@@ -74,9 +74,7 @@ impl<Hal: SystemHal> InodeRef<Hal> {
         self.mark_dirty();
     }
     pub(crate) fn dec_nlink(&mut self) {
-        unsafe {
-            ext4_fs_inode_links_count_dec(self.inner.as_mut());
-        }
+        self.set_nlink(self.nlink() - 1);
         self.mark_dirty();
     }
 
@@ -95,8 +93,9 @@ impl<Hal: SystemHal> InodeRef<Hal> {
 
 impl<Hal: SystemHal> Drop for InodeRef<Hal> {
     fn drop(&mut self) {
-        unsafe {
-            ext4_fs_put_inode_ref(self.inner.as_mut());
+        let ret = unsafe { ext4_fs_put_inode_ref(self.inner.as_mut()) };
+        if ret != 0 {
+            panic!("ext4_fs_put_inode_ref failed: {}", ret);
         }
     }
 }

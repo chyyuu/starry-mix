@@ -172,7 +172,6 @@ impl<Dev: BlockDevice> Drop for Ext4BlockDevice<Dev> {
     fn drop(&mut self) {
         unsafe {
             let bdev = self.inner.as_mut();
-            ext4_block_cache_write_back(bdev, 0);
             ext4_block_fini(bdev);
         }
     }
