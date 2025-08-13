@@ -255,6 +255,14 @@ enum SendFile<'a> {
 }
 
 impl<'a> SendFile<'a> {
+    fn has_data(&self) -> bool {
+        match self {
+            SendFile::Direct(file) => file.poll(),
+            SendFile::Offset(file, _) => file.poll(),
+        }
+        .contains(IoEvents::IN)
+    }
+
     fn read(&mut self, buf: &mut [u8]) -> LinuxResult<usize> {
         match self {
             SendFile::Direct(file) => file.read(buf),
@@ -284,6 +292,9 @@ fn do_send(mut src: SendFile<'_>, mut dst: SendFile<'_>, len: usize) -> LinuxRes
     let mut remaining = len;
 
     while remaining > 0 {
+        if total_written > 0 && !src.has_data() {
+            break;
+        }
         let to_read = buf.len().min(remaining);
         let bytes_read = match src.read(&mut buf[..to_read]) {
             Ok(n) => n,
@@ -392,24 +403,28 @@ pub fn sys_splice(
         _flags
     );
 
-    if DummyFd::from_fd(fd_in).is_ok() || DummyFd::from_fd(fd_out).is_ok() {
-        return Err(LinuxError::EBADF);
+    if !(Pipe::from_fd(fd_in).is_ok() || Pipe::from_fd(fd_out).is_ok()) {
+        return Err(LinuxError::EINVAL);
     }
 
     let mut has_pipe = false;
+
+    if DummyFd::from_fd(fd_in).is_ok() || DummyFd::from_fd(fd_out).is_ok() {
+        return Err(LinuxError::EBADF);
+    }
 
     let src = if let Some(off) = nullable!(off_in.get_as_mut())? {
         if *off < 0 {
             return Err(LinuxError::EINVAL);
         }
         SendFile::Offset(File::from_fd(fd_in)?, off_in.cast().get_as_mut()?)
-    } else if let Ok(src) = Pipe::from_fd(fd_in) {
-        if !src.is_read() {
-            return Err(LinuxError::EBADF);
-        }
-        has_pipe = true;
-        SendFile::Direct(Arc::new(src.clone_nonblocking()))
     } else {
+        if let Ok(src) = Pipe::from_fd(fd_in) {
+            if !src.is_read() {
+                return Err(LinuxError::EBADF);
+            }
+            has_pipe = true;
+        }
         if let Ok(file) = File::from_fd(fd_in)
             && file.inner().is_path()
         {
