@@ -137,7 +137,7 @@ impl<D: VirtIoDevMeta> DriverProbe for VirtIoDriver<D> {
             axdriver_virtio::probe_pci_device::<VirtIoHalImpl>(root, bdf, dev_info)
         {
             if ty == D::DEVICE_TYPE {
-                match D::try_new(transport, irq) {
+                match D::try_new(transport, Some(irq)) {
                     Ok(dev) => return Some(dev),
                     Err(e) => {
                         warn!(
