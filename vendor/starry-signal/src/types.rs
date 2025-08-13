@@ -1,14 +1,14 @@
-use core::mem;
+use core::{fmt, mem};
 
 use derive_more::{BitAnd, BitAndAssign, BitOr, BitOrAssign, Not};
 use linux_raw_sys::general::{SI_KERNEL, SS_DISABLE, kernel_sigset_t, siginfo_t};
-use strum_macros::FromRepr;
+use strum::{EnumIter, FromRepr, IntoEnumIterator};
 
 use crate::DefaultSignalAction;
 
 /// Signal number.
 #[repr(u8)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, FromRepr)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, FromRepr, EnumIter)]
 pub enum Signo {
     SIGHUP = 1,
     SIGINT = 2,
@@ -120,7 +120,7 @@ impl Signo {
 }
 
 /// Signal set. Compatible with `struct sigset_t` in libc.
-#[derive(Default, Debug, Clone, Copy, Not, BitOr, BitOrAssign, BitAnd, BitAndAssign)]
+#[derive(Default, Clone, Copy, Not, BitOr, BitOrAssign, BitAnd, BitAndAssign)]
 #[repr(transparent)]
 pub struct SignalSet(u64);
 
@@ -170,11 +170,12 @@ impl SignalSet {
             Signo::from_repr((signal + 1) as u8)
         }
     }
+}
 
-    /// Write ctype representation.
-    pub fn to_ctype(&self, dest: &mut kernel_sigset_t) {
+impl From<SignalSet> for kernel_sigset_t {
+    fn from(value: SignalSet) -> Self {
         // SAFETY: `kernel_sigset_t` always has the same layout as `[c_ulong; 1]`.
-        *dest = unsafe { mem::transmute::<u64, kernel_sigset_t>(self.0) };
+        unsafe { mem::transmute::<u64, kernel_sigset_t>(value.0) }
     }
 }
 
@@ -185,6 +186,18 @@ impl From<kernel_sigset_t> for SignalSet {
     }
 }
 
+impl fmt::Debug for SignalSet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut debug = f.debug_set();
+        for signo in Signo::iter() {
+            if self.has(signo) {
+                debug.entry(&signo);
+            }
+        }
+        debug.finish()
+    }
+}
+
 /// Signal information. Compatible with `struct siginfo` in libc.
 #[derive(Clone)]
 #[repr(transparent)]
@@ -192,12 +205,14 @@ pub struct SignalInfo(pub siginfo_t);
 
 impl SignalInfo {
     pub fn new_kernel(signo: Signo) -> Self {
+        // FIXME: Zeroable
         let mut result: Self = unsafe { mem::zeroed() };
         result.set_signo(signo);
         result.set_code(SI_KERNEL as _);
         result
     }
     pub fn new_user(signo: Signo, code: i32, pid: u32) -> Self {
+        // FIXME: Zeroable
         let mut result: Self = unsafe { mem::zeroed() };
         result.set_signo(signo);
         result.set_code(code);
@@ -230,6 +245,15 @@ impl SignalInfo {
 
 unsafe impl Send for SignalInfo {}
 unsafe impl Sync for SignalInfo {}
+
+impl fmt::Debug for SignalInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SignalInfo")
+            .field("signo", &self.signo())
+            .field("code", &self.code())
+            .finish()
+    }
+}
 
 /// Signal stack. Compatible with `struct sigaltstack` in libc.
 #[repr(C)]

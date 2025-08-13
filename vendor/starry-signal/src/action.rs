@@ -48,7 +48,7 @@ pub enum SignalOSAction {
 }
 
 bitflags! {
-    #[derive(Clone, Copy, Default, Debug)]
+    #[derive(Default, Debug, Clone, Copy)]
     pub struct SignalActionFlags: c_ulong {
         const SIGINFO = SA_SIGINFO as _;
         const NODEFER = SA_NODEFER as _;
@@ -60,7 +60,7 @@ bitflags! {
 }
 
 // FIXME: replace with `kernel_sigaction` after finishing above "TODO"s for `SignalSet`
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 #[repr(C)]
 #[allow(non_camel_case_types)]
 pub struct k_sigaction {
@@ -70,7 +70,7 @@ pub struct k_sigaction {
     pub mask: SignalSet,
 }
 
-#[derive(Clone, Default)]
+#[derive(Debug, Default, Clone)]
 pub enum SignalDisposition {
     #[default]
     /// Use the default signal action.
@@ -82,7 +82,7 @@ pub enum SignalDisposition {
 }
 
 /// Signal action. Corresponds to `struct sigaction` in libc.
-#[derive(Clone, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct SignalAction {
     pub flags: SignalActionFlags,
     pub mask: SignalSet,
@@ -90,26 +90,30 @@ pub struct SignalAction {
     pub restorer: __sigrestore_t,
 }
 
-impl SignalAction {
-    /// Write ctype representation.
-    pub fn to_ctype(&self, dest: &mut kernel_sigaction) {
-        dest.sa_flags = self.flags.bits() as _;
-        self.mask.to_ctype(&mut dest.sa_mask);
-        match &self.disposition {
+impl From<SignalAction> for kernel_sigaction {
+    fn from(value: SignalAction) -> Self {
+        // FIXME: Zeroable
+        let mut result: kernel_sigaction = unsafe { core::mem::zeroed() };
+
+        result.sa_flags = value.flags.bits() as _;
+        result.sa_mask = value.mask.into();
+        match &value.disposition {
             SignalDisposition::Default => {
-                dest.sa_handler_kernel = None;
+                result.sa_handler_kernel = None;
             }
             SignalDisposition::Ignore => {
-                dest.sa_handler_kernel = sig_ign();
+                result.sa_handler_kernel = sig_ign();
             }
             SignalDisposition::Handler(handler) => {
-                dest.sa_handler_kernel = Some(*handler);
+                result.sa_handler_kernel = Some(*handler);
             }
         }
         #[cfg(sa_restorer)]
         {
-            dest.sa_restorer = self.restorer;
+            result.sa_restorer = self.restorer;
         }
+
+        result
     }
 }
 

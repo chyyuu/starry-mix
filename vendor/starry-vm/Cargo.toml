@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "starry-vm"
-version = "0.1.0"
+version = "0.1.1"
 authors = [
     "Mivik <mivikq@gmail.com>",
     "Asakura Mizu <asakuramizu111@gmail.com>",

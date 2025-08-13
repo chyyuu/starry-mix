@@ -86,14 +86,14 @@ git = "https://github.com/Starry-Mix-THU/starry-process.git"
 rev = "7e78f22"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=504ad00"]
+[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=f7ff62f"]
 git = "https://github.com/Starry-Mix-THU/starry-signal.git"
-rev = "504ad00"
+rev = "f7ff62f"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=f89fdbd"]
+[source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=e86cbc0"]
 git = "https://github.com/Starry-Mix-THU/starry-vm.git"
-rev = "f89fdbd"
+rev = "e86cbc0"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/arceos-org/slab_allocator.git?tag=v0.3.1"]
