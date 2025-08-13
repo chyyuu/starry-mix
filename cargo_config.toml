@@ -16,9 +16,9 @@ git = "https://github.com/Starry-Mix-THU/axcpu.git"
 rev = "e62544b"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=cfb3455"]
+[source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=229dffb"]
 git = "https://github.com/Starry-Mix-THU/axdriver_crates.git"
-rev = "cfb3455"
+rev = "229dffb"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axerrno.git?rev=f5d8f86"]
@@ -26,24 +26,24 @@ git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=1b63bc7"]
+[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=8a549b7"]
 git = "https://github.com/Starry-Mix-THU/axfs-ng-vfs.git"
-rev = "1b63bc7"
+rev = "8a549b7"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axio.git?rev=a069a3d"]
+[source."git+https://github.com/Starry-Mix-THU/axio.git?rev=098eb64"]
 git = "https://github.com/Starry-Mix-THU/axio.git"
-rev = "a069a3d"
+rev = "098eb64"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=4b5bd86"]
+[source."git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=785a139"]
 git = "https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git"
-rev = "4b5bd86"
+rev = "785a139"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=1b9388"]
+[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=799fb62"]
 git = "https://github.com/Starry-Mix-THU/axplat_crates.git"
-rev = "1b9388"
+rev = "799fb62"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=fdcce74"]
@@ -104,6 +104,11 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/jasonwhite/syscalls.git?rev=92624de"]
 git = "https://github.com/jasonwhite/syscalls.git"
 rev = "92624de"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/os-module/plic?rev=1a71425"]
+git = "https://github.com/os-module/plic"
+rev = "1a71425"
 replace-with = "vendored-sources"
 
 [source.vendored-sources]

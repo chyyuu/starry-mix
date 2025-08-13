@@ -15,6 +15,7 @@ name = "axplat"
 version = "0.1.0"
 authors = [
     "Yuekai Jia <equation618@gmail.com>",
+    "Youjie Zheng <Azure_stars@126.com>",
     "yanjuguang <coolyanjg@163.com>",
     "Su Mingxian <aarkegz@gmail.com>",
     "RobertYuan <634954435@qq.com>",
@@ -44,37 +45,24 @@ categories = [
 ]
 license = "GPL-3.0-or-later OR Apache-2.0 OR MulanPSL-2.0"
 repository = "https://github.com/arceos-org/axplat_crates"
-resolver = "2"
 
 [package.metadata.docs.rs]
 all-features = true
 
 [features]
-irq = ["dep:handler_table"]
+irq = []
 smp = ["kspin/smp"]
 
 [lib]
 name = "axplat"
 path = "src/lib.rs"
 
+[dependencies]
+bitflags = "2.6"
+const-str = "0.6.2"
+crate_interface = "0.1"
+kspin = "0.1"
+memory_addr = "0.4"
+
 [dependencies.axplat-macros]
 version = "0.1.0"
-
-[dependencies.bitflags]
-version = "2.6"
-
-[dependencies.const-str]
-version = "0.6.2"
-
-[dependencies.crate_interface]
-version = "0.1"
-
-[dependencies.handler_table]
-version = "0.1.2"
-optional = true
-
-[dependencies.kspin]
-version = "0.1"
-
-[dependencies.memory_addr]
-version = "0.4"
