@@ -38,13 +38,10 @@ path = "src/lib.rs"
 [dependencies]
 axconfig-macros = "0.2"
 axcpu = "0.2"
+axplat = "0.1"
 lazyinit = "0.2"
 log = "0.4"
 riscv = "0.14"
-
-[dependencies.axplat]
-git = "https://github.com/Starry-Mix-THU/axplat_crates.git"
-rev = "799fb62"
 
 [dependencies.plic]
 git = "https://github.com/os-module/plic.git"
@@ -57,3 +54,6 @@ optional = true
 [dependencies.sbi-rt]
 version = "0.0.3"
 features = ["legacy"]
+
+[patch.crates-io.axplat]
+git = "https://github.com/Starry-Mix-THU/axplat_crates.git"

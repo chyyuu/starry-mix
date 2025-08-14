@@ -11,9 +11,9 @@ git = "https://github.com/Starry-Mix-THU/axbacktrace.git"
 rev = "322f6da"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=e62544b"]
+[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=bc08547"]
 git = "https://github.com/Starry-Mix-THU/axcpu.git"
-rev = "e62544b"
+rev = "bc08547"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=60dbbb6"]
@@ -36,14 +36,14 @@ git = "https://github.com/Starry-Mix-THU/axio.git"
 rev = "098eb64"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=785a139"]
+[source."git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=3ed7126"]
 git = "https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git"
-rev = "785a139"
+rev = "3ed7126"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=799fb62"]
+[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=93dfeb6"]
 git = "https://github.com/Starry-Mix-THU/axplat_crates.git"
-rev = "799fb62"
+rev = "93dfeb6"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=fdcce74"]
@@ -86,9 +86,9 @@ git = "https://github.com/Starry-Mix-THU/starry-process.git"
 rev = "7e78f22"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=f7ff62f"]
+[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=65a5774"]
 git = "https://github.com/Starry-Mix-THU/starry-signal.git"
-rev = "f7ff62f"
+rev = "65a5774"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=e86cbc0"]

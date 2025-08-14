@@ -226,7 +226,7 @@ dependencies = [
 [[package]]
 name = "axcpu"
 version = "0.2.2"
-source = "git+https://github.com/Starry-Mix-THU/axcpu.git?rev=e62544b#e62544b239aa760bccd7da401410420a1642f82b"
+source = "git+https://github.com/Starry-Mix-THU/axcpu.git?rev=bc08547#bc085471818c5e853b22b61793c0ccb531e9b62a"
 dependencies = [
  "aarch64-cpu",
  "axbacktrace",
@@ -516,7 +516,7 @@ dependencies = [
 [[package]]
 name = "axplat"
 version = "0.1.0"
-source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=799fb62#799fb628bddc1ff0a50341ef9d8d4262f6eb7e52"
+source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=93dfeb6#93dfeb61d848fa902b12e2cc20e9cd0d14710cf9"
 dependencies = [
  "axplat-macros",
  "bitflags 2.9.1",
@@ -562,7 +562,7 @@ dependencies = [
 [[package]]
 name = "axplat-loongarch64-qemu-virt"
 version = "0.1.0"
-source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=799fb62#799fb628bddc1ff0a50341ef9d8d4262f6eb7e52"
+source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=93dfeb6#93dfeb61d848fa902b12e2cc20e9cd0d14710cf9"
 dependencies = [
  "axconfig-macros",
  "axcpu",
@@ -590,13 +590,15 @@ dependencies = [
 [[package]]
 name = "axplat-riscv64-qemu-virt"
 version = "0.1.0"
-source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=799fb62#799fb628bddc1ff0a50341ef9d8d4262f6eb7e52"
+source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=93dfeb6#93dfeb61d848fa902b12e2cc20e9cd0d14710cf9"
 dependencies = [
  "axconfig-macros",
  "axcpu",
  "axplat",
+ "kspin",
  "lazyinit",
  "log",
+ "ns16550a",
  "plic",
  "riscv",
  "riscv_goldfish",
@@ -606,7 +608,7 @@ dependencies = [
 [[package]]
 name = "axplat-riscv64-visionfive2"
 version = "0.1.0"
-source = "git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=785a139#785a139c7b3fc04d5ac43628649359652c04a4a6"
+source = "git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=3ed7126#3ed7126b10f325693487c35581f30daaab6d768b"
 dependencies = [
  "axconfig-macros",
  "axcpu",
@@ -2197,7 +2199,7 @@ dependencies = [
 [[package]]
 name = "starry-signal"
 version = "0.2.2"
-source = "git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=f7ff62f#f7ff62f9bc6e8c60a706817d59415e9c1b11370d"
+source = "git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=65a5774#65a57749d8c24104af6790110488412729ecf5de"
 dependencies = [
  "axcpu",
  "bitflags 2.9.1",
