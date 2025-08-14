@@ -86,9 +86,9 @@ git = "https://github.com/Starry-Mix-THU/starry-process.git"
 rev = "7e78f22"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=65a5774"]
+[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=103b9e9"]
 git = "https://github.com/Starry-Mix-THU/starry-signal.git"
-rev = "65a5774"
+rev = "103b9e9"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=e86cbc0"]
