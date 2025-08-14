@@ -11,9 +11,9 @@ git = "https://github.com/Starry-Mix-THU/axbacktrace.git"
 rev = "322f6da"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=7357d66"]
+[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=2a01987"]
 git = "https://github.com/Starry-Mix-THU/axcpu.git"
-rev = "7357d66"
+rev = "2a01987"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=60dbbb6"]
@@ -86,9 +86,9 @@ git = "https://github.com/Starry-Mix-THU/starry-process.git"
 rev = "7e78f22"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=103b9e9"]
+[source."git+https://github.com/Starry-Mix-THU/starry-signal.git?rev=e49f234"]
 git = "https://github.com/Starry-Mix-THU/starry-signal.git"
-rev = "103b9e9"
+rev = "e49f234"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=e86cbc0"]
