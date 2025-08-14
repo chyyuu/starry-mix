@@ -26,14 +26,14 @@ git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=8a549b7"]
+[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=b67d591"]
 git = "https://github.com/Starry-Mix-THU/axfs-ng-vfs.git"
-rev = "8a549b7"
+rev = "b67d591"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axio.git?rev=098eb64"]
+[source."git+https://github.com/Starry-Mix-THU/axio.git?rev=7c1ac3a"]
 git = "https://github.com/Starry-Mix-THU/axio.git"
-rev = "098eb64"
+rev = "7c1ac3a"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=3ed7126"]

@@ -41,4 +41,4 @@ rev = "f5d8f86"
 
 [dependencies.axio]
 git = "https://github.com/Starry-Mix-THU/axio.git"
-rev = "098eb64"
+rev = "7c1ac3a"
