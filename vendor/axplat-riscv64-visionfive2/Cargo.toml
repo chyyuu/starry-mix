@@ -14,20 +14,35 @@ edition = "2024"
 name = "axplat-riscv64-visionfive2"
 version = "0.1.0"
 build = "build.rs"
-publish = ["crates-io"]
 autolib = false
 autobins = false
 autoexamples = false
 autotests = false
 autobenches = false
 readme = false
+keywords = [
+    "arceos",
+    "os",
+    "hal",
+    "embedded",
+    "riscv",
+]
+categories = [
+    "embedded",
+    "no-std",
+    "hardware-support",
+    "os",
+]
 
 [package.metadata.docs.rs]
 targets = ["riscv64gc-unknown-none-elf"]
 
 [features]
 fp-simd = ["axcpu/fp-simd"]
-irq = ["axplat/irq"]
+irq = [
+    "axplat/irq",
+    "dep:plic",
+]
 rtc = ["dep:riscv_goldfish"]
 smp = ["axplat/smp"]
 
@@ -39,13 +54,16 @@ path = "src/lib.rs"
 axconfig-macros = "0.2"
 axcpu = "0.2"
 axplat = "0.1"
+kspin = "0.1"
 lazyinit = "0.2"
 log = "0.4"
 riscv = "0.14"
+uart_16550 = "0.4.0"
 
 [dependencies.plic]
-git = "https://github.com/os-module/plic.git"
-rev = "1a71425"
+git = "https://github.com/Starry-Mix-THU/plic.git"
+rev = "ee40f86"
+optional = true
 
 [dependencies.riscv_goldfish]
 version = "0.1"

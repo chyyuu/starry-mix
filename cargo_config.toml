@@ -36,14 +36,14 @@ git = "https://github.com/Starry-Mix-THU/axio.git"
 rev = "7c1ac3a"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=3ed7126"]
+[source."git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=de8d0b3"]
 git = "https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git"
-rev = "3ed7126"
+rev = "de8d0b3"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=93dfeb6"]
+[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=1a42cb0"]
 git = "https://github.com/Starry-Mix-THU/axplat_crates.git"
-rev = "93dfeb6"
+rev = "1a42cb0"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=fdcce74"]
@@ -59,6 +59,11 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=4edb821"]
 git = "https://github.com/Starry-Mix-THU/page_table_multiarch.git"
 rev = "4edb821"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Starry-Mix-THU/plic.git?rev=ee40f86"]
+git = "https://github.com/Starry-Mix-THU/plic.git"
+rev = "ee40f86"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/rust-fatfs?rev=2685439"]
@@ -104,11 +109,6 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/jasonwhite/syscalls.git?rev=92624de"]
 git = "https://github.com/jasonwhite/syscalls.git"
 rev = "92624de"
-replace-with = "vendored-sources"
-
-[source."git+https://github.com/os-module/plic?rev=1a71425"]
-git = "https://github.com/os-module/plic"
-rev = "1a71425"
 replace-with = "vendored-sources"
 
 [source.vendored-sources]

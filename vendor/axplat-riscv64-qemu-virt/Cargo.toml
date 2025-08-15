@@ -52,8 +52,11 @@ targets = ["riscv64gc-unknown-none-elf"]
 
 [features]
 fp-simd = ["axcpu/fp-simd"]
-irq = ["axplat/irq"]
-rtc = ["riscv_goldfish"]
+irq = [
+    "axplat/irq",
+    "dep:plic",
+]
+rtc = ["dep:riscv_goldfish"]
 smp = ["axplat/smp"]
 
 [lib]
@@ -65,8 +68,8 @@ axconfig-macros = "0.2"
 kspin = "0.1"
 lazyinit = "0.2"
 log = "0.4"
-ns16550a = "0.5.0"
 riscv = "0.14"
+uart_16550 = "0.4.0"
 
 [dependencies.axcpu]
 version = "0.2"
@@ -75,8 +78,9 @@ version = "0.2"
 version = "0.1.0"
 
 [dependencies.plic]
-git = "https://github.com/os-module/plic.git"
-rev = "1a71425"
+git = "https://github.com/Starry-Mix-THU/plic.git"
+rev = "ee40f86"
+optional = true
 
 [dependencies.riscv_goldfish]
 version = "0.1"
