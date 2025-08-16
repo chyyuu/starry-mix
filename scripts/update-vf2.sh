@@ -10,6 +10,8 @@ if [ -z "$DEV" ]; then
     exit 1
 fi
 
+set -e
+
 mount $DEV mnt
 cp starry-mix_visionfive2.bin mnt/kernel
 umount mnt

@@ -226,7 +226,7 @@ dependencies = [
 [[package]]
 name = "axcpu"
 version = "0.2.2"
-source = "git+https://github.com/Starry-Mix-THU/axcpu.git?rev=e706e23#e706e236bf8c4c4e00345c37a6cc4187a285496f"
+source = "git+https://github.com/Starry-Mix-THU/axcpu.git?rev=0420e8b#0420e8bbbe9eb981217308592e39e8d368ac0bde"
 dependencies = [
  "aarch64-cpu",
  "axbacktrace",
@@ -516,7 +516,7 @@ dependencies = [
 [[package]]
 name = "axplat"
 version = "0.1.0"
-source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=c5fbda5#c5fbda59691b0956c4522be048d0e587626962a1"
+source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=c3150f4#c3150f487b5755de0e3111b4446aaac92d85f36f"
 dependencies = [
  "axplat-macros",
  "bitflags 2.9.1",
@@ -560,9 +560,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "axplat-loongarch64-2k1000la"
+version = "0.1.0"
+source = "git+https://github.com/Starry-Mix-THU/axplat-loongarch64-2k1000la.git?rev=92b017c#92b017c8f85f8d4eff2e5ba9baef20bc8271c51e"
+dependencies = [
+ "axconfig-macros",
+ "axcpu",
+ "axplat",
+ "chrono",
+ "kspin",
+ "lazyinit",
+ "log",
+ "loongArch64",
+ "page_table_entry",
+ "uart_16550 0.4.0",
+]
+
+[[package]]
 name = "axplat-loongarch64-qemu-virt"
 version = "0.1.0"
-source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=c5fbda5#c5fbda59691b0956c4522be048d0e587626962a1"
+source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=c3150f4#c3150f487b5755de0e3111b4446aaac92d85f36f"
 dependencies = [
  "axconfig-macros",
  "axcpu",
@@ -590,7 +607,7 @@ dependencies = [
 [[package]]
 name = "axplat-riscv64-qemu-virt"
 version = "0.1.0"
-source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=c5fbda5#c5fbda59691b0956c4522be048d0e587626962a1"
+source = "git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=c3150f4#c3150f487b5755de0e3111b4446aaac92d85f36f"
 dependencies = [
  "axconfig-macros",
  "axcpu",
@@ -1633,7 +1650,7 @@ dependencies = [
 [[package]]
 name = "page_table_entry"
 version = "0.5.5"
-source = "git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=4edb821#4edb8217a12dd033409d8ac48f7adae5a89babfa"
+source = "git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=ca1f871#ca1f8716c8faa2a37d87f65e0af6d97e93cd445f"
 dependencies = [
  "aarch64-cpu",
  "bitflags 2.9.1",
@@ -1644,7 +1661,7 @@ dependencies = [
 [[package]]
 name = "page_table_multiarch"
 version = "0.5.5"
-source = "git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=4edb821#4edb8217a12dd033409d8ac48f7adae5a89babfa"
+source = "git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=ca1f871#ca1f8716c8faa2a37d87f65e0af6d97e93cd445f"
 dependencies = [
  "arrayvec",
  "bitmaps",
@@ -2072,6 +2089,7 @@ dependencies = [
  "axfs-ng",
  "axhal",
  "axlog",
+ "axplat-loongarch64-2k1000la",
  "axplat-riscv64-visionfive2",
  "axruntime",
  "axsync",
