@@ -11,9 +11,9 @@ git = "https://github.com/Starry-Mix-THU/axbacktrace.git"
 rev = "322f6da"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=0420e8b"]
+[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=060ba5e"]
 git = "https://github.com/Starry-Mix-THU/axcpu.git"
-rev = "0420e8b"
+rev = "060ba5e"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=60dbbb6"]
