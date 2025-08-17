@@ -36,9 +36,9 @@ git = "https://github.com/Starry-Mix-THU/axio.git"
 rev = "4ececd3"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axplat-loongarch64-2k1000la.git?rev=92b017c"]
+[source."git+https://github.com/Starry-Mix-THU/axplat-loongarch64-2k1000la.git?rev=42a9746"]
 git = "https://github.com/Starry-Mix-THU/axplat-loongarch64-2k1000la.git"
-rev = "92b017c"
+rev = "42a9746"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=504675a"]
