@@ -1,4 +1,4 @@
-use core::{ffi::c_long, sync::atomic::Ordering};
+use core::{ffi::c_long, mem::offset_of, sync::atomic::Ordering};
 
 use axcpu::trap::{ExceptionInfoExt, ExceptionKind};
 use axerrno::{LinuxError, LinuxResult};
