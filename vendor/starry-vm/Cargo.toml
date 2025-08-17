@@ -27,6 +27,7 @@ readme = false
 
 [features]
 alloc = []
+axio = ["dep:axio"]
 default = ["alloc"]
 
 [lib]
@@ -40,6 +41,11 @@ path = "tests/test.rs"
 [dependencies]
 axerrno = "0.1.0"
 extern-trait = "0.1"
+
+[dependencies.axio]
+git = "https://github.com/Starry-Mix-THU/axio.git"
+rev = "4ececd3"
+optional = true
 
 [dependencies.bytemuck]
 version = "1.23"

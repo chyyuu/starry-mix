@@ -26,14 +26,14 @@ git = "https://github.com/Starry-Mix-THU/axerrno.git"
 rev = "f5d8f86"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=b67d591"]
+[source."git+https://github.com/Starry-Mix-THU/axfs-ng-vfs.git?rev=60491ba"]
 git = "https://github.com/Starry-Mix-THU/axfs-ng-vfs.git"
-rev = "b67d591"
+rev = "60491ba"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axio.git?rev=7c1ac3a"]
+[source."git+https://github.com/Starry-Mix-THU/axio.git?rev=4ececd3"]
 git = "https://github.com/Starry-Mix-THU/axio.git"
-rev = "7c1ac3a"
+rev = "4ececd3"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axplat-loongarch64-2k1000la.git?rev=92b017c"]
@@ -101,9 +101,9 @@ git = "https://github.com/Starry-Mix-THU/starry-signal.git"
 rev = "f45379a"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=3a0bf9d"]
+[source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=8b7dd37"]
 git = "https://github.com/Starry-Mix-THU/starry-vm.git"
-rev = "3a0bf9d"
+rev = "8b7dd37"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/arceos-org/slab_allocator.git?tag=v0.3.1"]
