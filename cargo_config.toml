@@ -101,9 +101,9 @@ git = "https://github.com/Starry-Mix-THU/starry-signal.git"
 rev = "f45379a"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=e86cbc0"]
+[source."git+https://github.com/Starry-Mix-THU/starry-vm.git?rev=3a0bf9d"]
 git = "https://github.com/Starry-Mix-THU/starry-vm.git"
-rev = "e86cbc0"
+rev = "3a0bf9d"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/arceos-org/slab_allocator.git?tag=v0.3.1"]
