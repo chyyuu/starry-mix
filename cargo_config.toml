@@ -11,9 +11,9 @@ git = "https://github.com/Starry-Mix-THU/axbacktrace.git"
 rev = "322f6da"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=060ba5e"]
+[source."git+https://github.com/Starry-Mix-THU/axcpu.git?rev=07ec980"]
 git = "https://github.com/Starry-Mix-THU/axcpu.git"
-rev = "060ba5e"
+rev = "07ec980"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axdriver_crates.git?rev=60dbbb6"]
@@ -36,9 +36,9 @@ git = "https://github.com/Starry-Mix-THU/axio.git"
 rev = "4ececd3"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axplat-loongarch64-2k1000la.git?rev=42a9746"]
+[source."git+https://github.com/Starry-Mix-THU/axplat-loongarch64-2k1000la.git?rev=0de8b4e"]
 git = "https://github.com/Starry-Mix-THU/axplat-loongarch64-2k1000la.git"
-rev = "42a9746"
+rev = "0de8b4e"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git?rev=504675a"]
@@ -46,9 +46,9 @@ git = "https://github.com/Starry-Mix-THU/axplat-riscv64-visionfive2.git"
 rev = "504675a"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=c3150f4"]
+[source."git+https://github.com/Starry-Mix-THU/axplat_crates.git?rev=e00adbb"]
 git = "https://github.com/Starry-Mix-THU/axplat_crates.git"
-rev = "c3150f4"
+rev = "e00adbb"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/kernel_elf_parser.git?rev=fdcce74"]
@@ -61,9 +61,9 @@ git = "https://github.com/Starry-Mix-THU/lwext4_rust"
 rev = "43d771a"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=ca1f871"]
+[source."git+https://github.com/Starry-Mix-THU/page_table_multiarch.git?rev=4edb821"]
 git = "https://github.com/Starry-Mix-THU/page_table_multiarch.git"
-rev = "ca1f871"
+rev = "4edb821"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/Starry-Mix-THU/plic.git?rev=ee40f86"]
