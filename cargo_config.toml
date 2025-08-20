@@ -1,6 +1,11 @@
 [source.crates-io]
 replace-with = "vendored-sources"
 
+[source."git+https://github.com/Starry-Mix-THU/ahci_driver.git?rev=beaa9c8"]
+git = "https://github.com/Starry-Mix-THU/ahci_driver.git"
+rev = "beaa9c8"
+replace-with = "vendored-sources"
+
 [source."git+https://github.com/Starry-Mix-THU/allocator.git?rev=d5feebd"]
 git = "https://github.com/Starry-Mix-THU/allocator.git"
 rev = "d5feebd"
@@ -114,6 +119,11 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/jasonwhite/syscalls.git?rev=92624de"]
 git = "https://github.com/jasonwhite/syscalls.git"
 rev = "92624de"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/lights0123/printf-compat.git?rev=5f5c9cc"]
+git = "https://github.com/lights0123/printf-compat.git"
+rev = "5f5c9cc"
 replace-with = "vendored-sources"
 
 [source.vendored-sources]
